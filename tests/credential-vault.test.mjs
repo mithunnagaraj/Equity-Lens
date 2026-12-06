@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {loadKeyring,seal,openCredential} from '../lib/credential-vault.mjs';
+const user='8b612424-a24b-4a60-9c1b-cf22e4f5e55d', other='d33f9348-465a-4ae2-91b7-1dc38d8f3c98', provider='gemini', key='fake-key-for-unit-tests-1234';
+const env={EQUITYLENS_CREDENTIAL_KEYS:JSON.stringify({'1':randomBytes(32).toString('base64'),'2':randomBytes(32).toString('base64')}),EQUITYLENS_ACTIVE_KEY_VERSION:'1'};
+const ring=loadKeyring(env);
+const row=()=>({user_id:user,provider,...seal(key,user,provider,ring)});
+test('round trip, masked metadata and random IV',()=>{const a=row(),b=row();assert.equal(openCredential(a,user,provider,ring),key);assert.equal(a.last_four,'1234');assert.notEqual(a.nonce,b.nonce);assert.ok(!JSON.stringify(a).includes(key));});
+test('cross-user and cross-provider ciphertext substitution fails',()=>{const a=row();assert.throws(()=>openCredential({...a,user_id:other},other,provider,ring));assert.throws(()=>openCredential({...a,provider:'openai'},user,'openai',ring));});
+test('tampered ciphertext/tag/nonce/version/last four rejected',()=>{const a=row();for(const [field,value] of Object.entries({encrypted_key:Buffer.alloc(24).toString('base64'),auth_tag:Buffer.alloc(4).toString('base64'),nonce:Buffer.alloc(8).toString('base64'),key_version:2,last_four:'0000'})){assert.throws(()=>openCredential({...a,[field]:value},user,provider,ring),/Credential vault operation failed/);}});
+test('rotation reads old version and reseals with new',()=>{const r=loadKeyring({...env,EQUITYLENS_ACTIVE_KEY_VERSION:'2'}),a=row();const b={user_id:user,provider,...seal(openCredential(a,user,provider,r),user,provider,r)};assert.equal(b.key_version,2);assert.notEqual(b.nonce,a.nonce);assert.equal(openCredential(b,user,provider,r),key);const retired=loadKeyring({EQUITYLENS_CREDENTIAL_KEYS:JSON.stringify({'2':JSON.parse(env.EQUITYLENS_CREDENTIAL_KEYS)['2']}),EQUITYLENS_ACTIVE_KEY_VERSION:'2'});assert.throws(()=>openCredential(a,user,provider,retired));assert.equal(openCredential(b,user,provider,retired),key);});
+test('invalid configuration fails closed',()=>{for(const e of [{},{...env,EQUITYLENS_ACTIVE_KEY_VERSION:'3'},{...env,EQUITYLENS_CREDENTIAL_KEYS:'[]'},{...env,EQUITYLENS_CREDENTIAL_KEYS:JSON.stringify({'1':'YWJj'})}])assert.throws(()=>loadKeyring(e));});
+test('invalid inputs rejected',()=>{assert.throws(()=>seal('short',user,provider,ring));assert.throws(()=>seal(key,'bad-user',provider,ring));assert.throws(()=>seal(key,user,'constructor',ring));});
