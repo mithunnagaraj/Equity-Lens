@@ -1,0 +1,20 @@
+{
+  "name": "equitylens-byok-alpha",
+  "version": "0.3.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "test": "node --test tests/*.test.mjs",
+    "build": "npm test && next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@supabase/supabase-js": "2.120.0"
+  }
+}
