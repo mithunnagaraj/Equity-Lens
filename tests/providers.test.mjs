@@ -8,6 +8,13 @@ for(const [p,host,header] of [['openai','api.openai.com','Authorization'],['xai'
 }
 test('unknown provider and prototype names rejected',()=>{assert.equal(validProvider('constructor'),false);assert.throws(()=>buildRequest('https://evil.example',key,'models'));});
 test('model path traversal rejected',()=>assert.throws(()=>buildRequest('gemini',key,'test','../../secret')));
+test('Gemini discovery omits Antigravity and defaults to a stable Flash model',async()=>{
+ const names=['antigravity-preview-05-2026','gemini-2.5-pro','gemini-3.1-flash-lite'];
+ const models=names.map(name=>({name:'models/'+name,supportedGenerationMethods:['generateContent']}));
+ const result=await callProvider('gemini',key,'models',null,async()=>Response.json({models}));
+ assert.deepEqual(result.models,['gemini-3.1-flash-lite','gemini-2.5-pro']);
+ assert.throws(()=>buildRequest('gemini',key,'test',names[0]),{status:404});
+});
 test('provider raw error not disclosed',async()=>{try{await callProvider('openai',key,'models',null,async()=>new Response(key,{status:401}));assert.fail();}catch(e){assert.ok(!publicError(e).includes(key));assert.match(publicError(e),/rejected/);}});
 test('network exception redacted',async()=>{try{await callProvider('xai',key,'models',null,async()=>{throw Error(key)});assert.fail();}catch(e){assert.ok(!publicError(e).includes(key));}});
 test('no usable generation fails',async()=>{await assert.rejects(()=>callProvider('anthropic',key,'test','model-1',async()=>Response.json({content:[]})));});

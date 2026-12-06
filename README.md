@@ -33,7 +33,7 @@ Sign up with your own email and password. Email confirmation is required. The de
 
 ## Security / limitations
 
-- Provider keys are submitted for individual requests, not stored by the application.
+- Provider setup is optional. The key stays in the open form for model discovery and testing, and clears when you close setup, switch providers, or leave the page.
 - Verified email, user session checks, fixed upstream endpoints and database-enforced 20 requests per user per UTC day.
 - Generation tests require consent and may incur provider charges.
 - This is a development alpha; do not share production keys. Live financial data, valuation, research reports, persistent encrypted credentials, full CI/CD and production security review remain incomplete.
