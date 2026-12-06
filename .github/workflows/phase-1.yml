@@ -39,6 +39,9 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: "3.5.0"
+      - name: Allocate CI-only Supabase ports
+        shell: bash
+        run: python3 scripts/ci-isolated-ports.py
       - name: Start isolated Supabase and replay migrations
         run: |
           supabase --version
@@ -56,8 +59,9 @@ jobs:
           source "$envfile"
           set +a
           export EQUITYLENS_ISOLATED_TEST=yes
-          export EQUITYLENS_TEST_SUPABASE_URL=http://127.0.0.1:54321
-          export EQUITYLENS_TEST_MAILPIT_URL=http://127.0.0.1:54324
+          : "${EQUITYLENS_TEST_SUPABASE_URL:?missing isolated API URL}"
+          : "${EQUITYLENS_TEST_MAILPIT_URL:?missing isolated mail URL}"
+          export EQUITYLENS_TEST_SUPABASE_URL EQUITYLENS_TEST_MAILPIT_URL
           export EQUITYLENS_TEST_PUBLISHABLE_KEY="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
           export EQUITYLENS_TEST_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
           npm run test:isolated
