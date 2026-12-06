@@ -4,6 +4,10 @@ Next.js authentication, profiles, password recovery and request-only BYOK for Go
 
 This branch reconstructs the deployed v0.3 alpha from its implementation; it is not a byte-identical export. Local environment variables replace the hardcoded public Supabase connection and redirect; email rate-limit errors are shown explicitly. It is not the complete equity research platform.
 
+## Project plan
+
+Read [the agreed EquityLens project plan and implementation roadmap](docs/PROJECT_PLAN.md) for the product scope, architecture, research framework, five delivery phases, current blockers and testing gates.
+
 ## Run on a Mac
 
 Requires Node.js 22 and npm.

@@ -1,0 +1,174 @@
+# EquityLens — Project plan and implementation roadmap
+
+**Baseline:** v0.3 development alpha, December 6, 2026  
+**Status:** Active development; not production ready.
+
+This document records the agreed project direction and turns it into an implementation backlog. The architecture and five delivery phases reflect the earlier decisions. Detailed acceptance criteria, module boundaries, and test gates below are proposed engineering refinements, not claims that those features already exist.
+
+## 1. Product vision
+
+EquityLens is an AI-powered equity research platform and reusable research skill that helps users understand companies, financial performance, valuation, risks, potential stock-price scenarios, and portfolio exposure. It should produce evidence-backed reports rather than unsupported price predictions.
+
+### Agreed product decisions
+
+- Public, multi-user web application.
+- Bring your own key (BYOK): each user supplies API credentials for their chosen AI providers. Provider charges belong to the user's provider account; EquityLens must not silently fall back to a platform-funded model.
+- Support Google Gemini, Anthropic Claude, xAI Grok and OpenAI, with dynamic model discovery where available.
+- Independent financial-data engine: retrieve and normalize source data separately from model reasoning, so providers analyze a consistent set of facts.
+- Interactive onboarding: ask which company/ticker, exchange where ambiguous, research mode, time horizon, risk preference and selected AI providers; collect only inputs necessary for the selected mode.
+- Standardized valuation framework and report format across providers.
+- Support single-company research, company comparison, watchlists, portfolios, recurring monitoring and thesis reassessment.
+- Shareable reusable EquityLens skill (GitHub and downloadable ZIP), usable with ChatGPT and coding assistants, alongside the web platform.
+- Keep initial development costs low; do not provision paid services without explicit approval.
+
+## 2. Target architecture
+
+**Stack:** Next.js / TypeScript, Supabase Auth and PostgreSQL with row-level security (RLS), Vercel hosting, provider adapters and modular research/data engines. The current v0.3 source is a small JavaScript Next.js alpha; the modular TypeScript monorepo is the target, not the current file layout.
+
+```mermaid
+flowchart TD
+  U[User] --> W[Next.js web workspace]
+  W --> A[Supabase authentication]
+  W --> API[Authenticated server API]
+  API --> Q[Authorization and usage limits]
+  API --> V[Encrypted provider credential vault]
+  API --> R[Research coordinator]
+  R --> F[Independent financial data engine]
+  F --> S[Licensed market data and filings]
+  R --> M[Deterministic valuation and metrics]
+  R --> P[Provider adapter interface]
+  V --> P
+  P --> G[Gemini]
+  P --> C[Claude]
+  P --> X[Grok]
+  P --> O[OpenAI]
+  R --> Z[Evidence validation and synthesis]
+  Z --> D[Reports and portfolio data]
+  D --> W
+```
+
+### Target repository structure
+
+```text
+apps/web/                     Next.js UI, API routes and authentication
+packages/ai-engine/           Provider interfaces, adapters and model discovery
+packages/financial-data/       Data retrieval, normalization and provenance
+packages/research-engine/      Research workflows and deterministic valuation
+packages/shared/              Shared schemas and types
+supabase/migrations/           Versioned database schema and policies
+skills/equitylens/             Portable research skill and reference framework
+tests/                        Unit, integration, security and end-to-end tests
+docs/                         Roadmap, architecture and operational guidance
+```
+
+Proposed data model: profiles, provider_credentials, user_preferences, research_requests, research_reports, model_analyses, watchlists, portfolios, holdings and usage records. Use migrations, foreign keys, ownership constraints, RLS, retention policies and explicit server-side authorization. Do not expose stored credentials to the browser or through database APIs.
+
+### Security and cost boundaries
+
+- Verified identities, session validation, account recovery, cross-user isolation, server-side key handling and per-user request limits.
+- Current alpha uses a key per request, with no persistent AI key storage. Persistent BYOK is a future deliverable: authenticated encryption (AES-256-GCM or equivalent), unique nonces, authenticated user/provider context, key versioning, rotation, deletion, and server-only encryption secrets or managed key service. Never commit secrets or log API keys.
+- Permit only fixed/allowlisted provider endpoints. Validate inputs, cap request size, model output, execution time, concurrency and spend. No silent provider substitution or automatic billable retries.
+- User confirms potentially billable provider tests; expose usage/cost estimates where supported. Provider billing and market-data licenses are separate from hosting.
+- For public registration, reliable transactional email delivery, correct redirect allowlists, abuse controls, secure recovery and password policy are release gates. No domain or paid SMTP service has been purchased.
+
+## 3. Research workflow and valuation framework
+
+### User journey
+
+1. Select research mode and security or portfolio; resolve symbol, exchange, currency and asset type.
+2. Select analysis horizon and AI provider(s)/model(s).
+3. Retrieve a timestamped, normalized financial-data packet with source references.
+4. Compute financial metrics and valuation scenarios deterministically where possible.
+5. Send the same evidence packet and report instructions to the selected provider(s).
+6. Validate numerical claims, assumptions, missing information and source citations; synthesize disagreement rather than hiding it.
+7. Display report, uncertainty, catalysts, downside risks and follow-up monitoring conditions. Persist only authorized research outputs; allow export and deletion.
+
+### Research coverage
+
+- Company, business model, segments, competitive position and industry conditions.
+- Financial statements and trends: revenue, margins, earnings, cash flow, capex, debt, liquidity, dilution, return on capital and financial health.
+- Valuation: applicable DCF/free cash flow, relative multiples and comparable companies. Use sector-appropriate methods; mark inapplicable approaches. Explicit discount rates, growth assumptions, terminal value and sensitivity analysis.
+- Bear/base/bull scenarios with assumptions, valuation ranges, time horizons, catalysts and invalidation conditions. Do not portray model-generated targets as guarantees.
+- Analyst estimates/consensus, technical trends (price, volume, moving averages and support/resistance), institutional holdings and sentiment when sourced and relevant.
+- Portfolio intelligence: concentration, sector and asset exposure, correlated risk, position sizing context and thesis changes.
+- Data integrity: as-of dates, filing/reporting periods, source links, currency and units, splits, missing data, stale data warnings, and distinction between facts, calculations and opinions.
+
+### Standard report sections
+
+1. Executive summary and research conclusion.
+2. Company snapshot and price/data timestamp.
+3. Business and competitive analysis.
+4. Financial health and historical performance.
+5. Valuation calculations and assumptions.
+6. Bear/base/bull scenario table and sensitivities.
+7. Catalysts, risks, technical/institutional signals when available.
+8. Investment thesis, conditions to reassess, confidence and limitations.
+9. References and data provenance.
+
+This is research and educational tooling, not personalized fiduciary advice. Do not fabricate financials, citations, analyst ratings, live prices or forecasts. If required data is unavailable, say so and restrict the conclusion accordingly.
+
+## 4. Five-phase delivery roadmap
+
+| Phase | Scope | Current status | Exit criteria |
+| --- | --- | --- | --- |
+| 1. Platform foundation | Authentication, profiles, database/RLS, local setup, provider adapter foundation, secure BYOK, testing | In progress — alpha deployed and source uploaded | Local clean build, verified signup/login/recovery, reliable email, isolation tests, live provider tests, versioned migrations, secure credential handling |
+| 2. Single-AI research | Financial data engine, deterministic metrics and valuation, interactive research intake, standardized report | Not started in deployed alpha | One company research report with verified data, citations, reproducible calculations, error handling and export |
+| 3. Multi-AI research | Provider/model selection, shared evidence packet, parallel independent analysis, comparison and synthesis | Not started | At least two selected providers analyze identical inputs; differences and unsupported claims identified; per-run cost/timeout controls |
+| 4. Portfolio and watchlists | Holdings, watchlist, comparison, exposure and monitoring, thesis reassessment | Not started | User-owned data isolated; accurate portfolio calculations; monitoring opt-in and source timestamps |
+| 5. Production and growth | Reliability, performance, security review, public onboarding, deployment pipeline, skill distribution, observability | Not started | Approved release gates, operational runbook, rollback, privacy/retention, licensed data, usage limits and cost controls |
+
+### Phase 1 — immediate backlog
+
+- [x] Supabase project provisioned in Canada Central; profiles and ownership policies created.
+- [x] Development Vercel application deployed.
+- [x] Registration, sign-in, profile, logout, forgot password, reset password and resend confirmation implemented.
+- [x] Request-only provider adapters for all four AI providers; model listing and explicit text-generation connectivity test implemented.
+- [x] Database-backed daily provider quota and session checks implemented; synthetic database isolation tests passed.
+- [x] Original Vercel build passed 31 mocked provider/recovery unit tests.
+- [x] Local development adaptation uploaded to the GitHub development branch.
+- [ ] Install dependencies on a clean laptop, create/review lockfile, run tests and build the uploaded branch.
+- [ ] Validate signup, confirmation, login, password reset and logout in a real browser; fix redirect and email delivery issues.
+- [ ] Test all four providers using restricted user-supplied keys; verify unsupported models, quotas and billing errors.
+- [ ] Reconcile deployed database migration history with version-controlled migrations; add fresh-project setup documentation.
+- [ ] Decide and implement persistent encrypted credential vault with security tests; retain request-only mode as an option if approved.
+- [ ] Reorganize incrementally into the intended TypeScript monorepo.
+- [ ] Establish CI and release gates before linking GitHub to automated Vercel deployments.
+
+**Known alpha blockers:** Supabase default email sending rate limits caused registration/recovery errors; hosted authentication settings require dashboard access. The existing hosted DB is shared by local development and the deployed alpha. Do not delete unidentified accounts or bypass email verification. No live end-to-end authentication or provider test has been certified. The uploaded branch is a local-development adaptation, not a byte-identical export of deployed source. The stock research engine and independent financial-data integration are not yet implemented.
+
+## 5. Testing and release management
+
+Testing Lead is an engineering responsibility, not a claim that an independent human or agent has signed off. Require reproducible evidence for every test result.
+
+| Test layer | Required coverage |
+| --- | --- |
+| Unit | Provider mapping, schema validation, recovery states, redaction, financial calculations, valuation edge cases |
+| Integration | Supabase auth and RLS, quota atomicity, credential lifecycle, provider and financial data contracts |
+| End-to-end | Signup/confirmation/recovery, research intake, single and multi-provider flows, reports, portfolio permissions |
+| Security | Cross-tenant access, expired/revoked sessions, malicious input, key leakage, CSRF/SSRF, rate limiting, dependency scans |
+| Data quality | Source provenance, date/currency/units, missing inputs, reproducibility, no fabricated metrics |
+| Reliability | Provider timeout, API quota failures, partial results, network outage, retries, concurrency and cost caps |
+
+Use a separate development/test environment when available. Avoid permanent test users, production credentials, and paid test calls without explicit consent. Store test evidence in CI logs or test reports, never secrets. Track unit results separately from mocked integration and live end-to-end results.
+
+### Definition of done
+
+Acceptance criteria satisfied; tests passing; no unresolved critical security or data-integrity issues; documentation and migration changes committed; reviewer can reproduce behavior locally. Production requires explicit approval, successful staged validation, monitored rollout and rollback plan. Keep main stable while the development branch is tested.
+
+## 6. Distribution and operating model
+
+- GitHub is the intended single source of truth; use feature branches, reviewed changes and traceable commits.
+- Mac local development via VS Code/Codex with Node.js 22; see README.
+- Publish the reusable skill with SKILL.md, valuation framework, report template, onboarding and portfolio references, setup guides, changelog and license; provide ZIP distribution. Keep the skill and web research specifications aligned.
+- Host web app on Vercel; use Supabase Auth/Postgres for user data. Configure environment variables in deployment settings, not in source.
+- Track provider/financial data cost, data usage terms, privacy, deletion and reliability before opening public access.
+
+## 7. Decisions still open
+
+- Select an independent financial-data vendor and confirm licensing, market coverage, quote delay, quotas and cost before integrating.
+- Approve SMTP/domain approach and separate test environment if needed; no additional paid service authorized.
+- Select durable encryption/key-management approach and retention policy.
+- Confirm exact model capabilities, pricing and compatibility dynamically rather than hardcoding current model IDs.
+- Decide report export formats, monitoring schedule options, and production support/operating costs before public launch.
+
+**Next development milestone:** complete Phase 1 on the laptop, resolve authentication and run live provider tests. Then implement the single-company financial-data and valuation workflow before multi-agent synthesis.
