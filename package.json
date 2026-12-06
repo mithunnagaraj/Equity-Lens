@@ -2,6 +2,7 @@
   "name": "equitylens-byok-alpha",
   "version": "0.3.0",
   "private": true,
+  "type": "module",
   "engines": {
     "node": "22.x"
   },
@@ -10,6 +11,9 @@
     "test": "node --test tests/*.test.mjs",
     "build": "npm test && next build",
     "start": "next start"
+  },
+  "overrides": {
+    "postcss": "8.5.23"
   },
   "dependencies": {
     "next": "15.5.29",

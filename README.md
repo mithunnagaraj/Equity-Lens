@@ -16,7 +16,7 @@ Requires Node.js 22 and npm.
 git clone --branch equitylens-v0.3 https://github.com/mithunnagaraj/Equity-Lens.git
 cd Equity-Lens
 cp .env.example .env.local
-npm install
+npm ci
 npm test
 npm run dev
 ```
@@ -27,13 +27,21 @@ Open http://localhost:3000. The example contains the existing hosted Supabase pr
 
 The existing project is anqzxarwxzsoucvtojuj. Local development uses that same hosted database and users, not a separate test database. On the project's Authentication > URL Configuration page, add **http://localhost:3000** to Redirect URLs. Keep the hosted site URL https://equitylens-alpha.vercel.app. The local app explicitly requests the redirect in NEXT_PUBLIC_APP_URL. Restart the dev server after changing environment variables. To return verification emails to the hosted application instead, set NEXT_PUBLIC_APP_URL to its HTTPS address.
 
-The existing project already has the profiles and consume_byok_quota RPC. This repository does not yet contain the full database migration history; do not run the app against a new blank Supabase project without provisioning the schema and updating CSP for the new project.
+The existing project has both checked-in migrations applied. Use an isolated database for new setup or testing.
+
+#### Fresh local Supabase
+
+Install the Supabase CLI and start a Docker-compatible runtime. From the repository root, run `supabase init` once, then `supabase start`. If you initialized the project earlier, review the local migration list with `supabase migration list --local`. On a disposable local instance, `supabase db reset --local` replays the files in `supabase/migrations/` and replaces local database data.
+
+Configure Supabase Auth to require email confirmation. Set the local site URL and allow `http://localhost:3000` in the additional redirect URLs in `supabase/config.toml`. Restart the local Supabase stack after configuration changes. Use the local API URL and public publishable key (or legacy anon key) in `.env.local`, with `NEXT_PUBLIC_APP_URL=http://localhost:3000`. Open the local mail catcher shown by the CLI to read confirmation and recovery messages. The app derives the Auth connection allowlist from the configured API URL.
+
+For a fresh hosted test project, review both migrations, link the CLI to that specific project, inspect the pending changes with `supabase db push --dry-run`, and apply with `supabase db push` only after verifying the target. Configure the hosted Auth email confirmation and redirect allowlist separately. The migration files contain database schema and permissions. Auth settings and email delivery are configured per environment.
 
 Sign up with your own email and password. Email confirmation is required. The default Supabase SMTP is rate-limited and only intended for development; repeated registration/reset requests can return HTTP 429. Running locally does not remove the hosted email limit. Configure a custom SMTP provider for broad public registration. No existing user is automatically assigned a password.
 
 ## Testing
 
-`npm test` runs 31 unit tests with mocked provider and recovery responses. `npm run build` runs those tests then Next.js compilation. Dependency installation creates a lockfile; review and commit it before future releases. The original Vercel build passed 31 tests, but this reconstructed branch requires its own local install/build and browser tests. Live email confirmation, password reset and real provider calls are not yet verified.
+`npm test` runs unit and mocked API route tests. `npm run build` runs the tests and production compilation. The GitHub Actions workflow runs a clean Node.js 22 install, build, and dependency audit. See [Phase 1 QA results](docs/PHASE_1_QA.md) for evidence and live test gates.
 
 ## Security / limitations
 

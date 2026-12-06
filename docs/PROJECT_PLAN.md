@@ -126,13 +126,15 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 - [x] Database-backed daily provider quota and session checks implemented; synthetic database isolation tests passed.
 - [x] Original Vercel build passed 31 mocked provider/recovery unit tests.
 - [x] Local development adaptation uploaded to the GitHub development branch.
-- [ ] Install dependencies on a clean laptop, create/review lockfile, run tests and build the uploaded branch.
+- [x] Add and review the lockfile, install into a clean directory using Node.js 22, and verify the tests, build and dependency audit.
 - [ ] Validate signup, confirmation, login, password reset and logout in a real browser; fix redirect and email delivery issues.
 - [ ] Test all four providers using restricted user-supplied keys; verify unsupported models, quotas and billing errors.
-- [ ] Reconcile deployed database migration history with version-controlled migrations; add fresh-project setup documentation.
+- [x] Recover the two deployed migration files with their original versions and document fresh-project setup.
+- [ ] Replay both migrations on an isolated Supabase instance and verify profile isolation and quota concurrency using test users.
 - [ ] Decide and implement persistent encrypted credential vault with security tests; retain request-only mode as an option if approved.
 - [ ] Reorganize incrementally into the intended TypeScript monorepo.
-- [ ] Establish CI and release gates before linking GitHub to automated Vercel deployments.
+- [x] Add a GitHub Actions workflow for clean install, tests, build and dependency audit.
+- [ ] Confirm the workflow runs on GitHub and configure required checks before linking any automated Vercel deployments.
 
 **Known alpha blockers:** Supabase default email sending rate limits caused registration/recovery errors; hosted authentication settings require dashboard access. The existing hosted DB is shared by local development and the deployed alpha. Do not delete unidentified accounts or bypass email verification. No live end-to-end authentication or provider test has been certified. The uploaded branch is a local-development adaptation, not a byte-identical export of deployed source. The stock research engine and independent financial-data integration are not yet implemented.
 
@@ -171,4 +173,4 @@ Acceptance criteria satisfied; tests passing; no unresolved critical security or
 - Confirm exact model capabilities, pricing and compatibility dynamically rather than hardcoding current model IDs.
 - Decide report export formats, monitoring schedule options, and production support/operating costs before public launch.
 
-**Next development milestone:** complete Phase 1 on the laptop, resolve authentication and run live provider tests. Then implement the single-company financial-data and valuation workflow before multi-agent synthesis.
+**Next development milestone:** replay the migrations in isolated Supabase and run the browser authentication and four-provider acceptance checks. Confirm required GitHub checks and resolve the remaining vault and TypeScript migration decisions. See [Phase 1 QA results](PHASE_1_QA.md).
