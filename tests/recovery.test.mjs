@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {SITE,parseRecoveryFragment,passwordValid,verifyRecovery} from '../lib/recovery.mjs';
+const token='fake-token-hash-123456789';
+test('redirect is the configured site or canonical fallback',()=>assert.equal(SITE,process.env.NEXT_PUBLIC_APP_URL||'https://equitylens-alpha.vercel.app'));
+test('signup does not enter reset mode',()=>assert.deepEqual(parseRecoveryFragment('#type=signup'),{kind:'none'}));
+test('error takes precedence',()=>assert.deepEqual(parseRecoveryFragment('#type=recovery&error=access_denied'),{kind:'error'}));
+test('valid recovery hash',()=>assert.deepEqual(parseRecoveryFragment('#type=recovery&token_hash='+token),{kind:'hash',token}));
+test('missing credentials rejected',()=>assert.deepEqual(parseRecoveryFragment('#type=recovery'),{kind:'error'}));
+test('invalid token rejected',()=>assert.deepEqual(parseRecoveryFragment('#type=recovery&token_hash=%2Fbad'),{kind:'error'}));
+test('matching strong passwords required',()=>{assert.equal(passwordValid('short','short'),false);assert.equal(passwordValid('long-enough-password','different-password'),false);assert.equal(passwordValid('long-enough-password','long-enough-password'),true);});
+test('recovery hash verified before update UI',async()=>{const auth={verifyOtp:async x=>{assert.deepEqual(x,{token_hash:token,type:'recovery'});return {data:{session:{}}};},getUser:async()=>({data:{user:{id:'test',email:'qa@example.invalid'}}})};assert.equal((await verifyRecovery(auth,{kind:'hash',token})).id,'test');});
+test('invalid recovery rejected',async()=>{await assert.rejects(()=>verifyRecovery({verifyOtp:async()=>({error:Error('expired')})},{kind:'hash',token}));});
+test('valid session requires verified account',async()=>{await assert.rejects(()=>verifyRecovery({setSession:async()=>({data:{session:{}}}),getUser:async()=>({error:Error('invalid')})},{kind:'session',access:'fake',refresh:'fake'}));});
