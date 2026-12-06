@@ -17,6 +17,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@supabase/supabase-js": "2.120.0",
-    "@equitylens/ai-engine": "0.3.0"
+    "@equitylens/ai-engine": "0.3.0",
+    "@equitylens/financial-data": "0.3.0",
+    "@equitylens/research-engine": "0.3.0"
   }
 }
