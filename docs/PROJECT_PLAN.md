@@ -147,10 +147,10 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 - [x] Verify automated Phase 2 tests and build: commit 111f60c2 passed 62 tests (zero failures/skips), TypeScript contract checks, Next.js compilation and production dependency audit. See run 47704610895, build job; full isolated-db rerun was still in progress when recorded.
 - [ ] Verify live SEC data and each selected provider on actual supported issuers.
 - [x] Implement private dated market-context import, annual multiples and peer comparisons, SMA/RSI, analyst snapshot, business notes, normalized-input FCFF and sensitivity. Vendor terms reviewed; automated market-data licensing remains a separate open gate (no subscription authorized).
-- [ ] Finish live standardized report acceptance and browser verification before calling Phase 2 complete. Added manual quote UI, advanced import and live acceptance harness; automated results must be recorded.
+- [ ] Finish live standardized report acceptance and browser verification before calling Phase 2 complete. Added manual quote UI, advanced import and live acceptance harness. Expanded automated build passed 79 tests (run 47716794798 build job), zero reported dependency vulnerabilities; filing-backed reconciliation regression added.
 - [ ] Select and approve a licensed automated market-data feed for public multi-user use; independently verify quotes, Canada/IFRS coverage, broader industry-specific methods and analyst/peer data. Manual import is not an automatic feed.
 
-See [Phase 2 implementation and acceptance guide](PHASE_2_RESEARCH.md). User confirmed Phase 1 is working on December 6, 2026 and authorized Phase 2 development. This does not waive production security and release checks or certify unspecified live provider test cases.
+See [Phase 2 implementation and acceptance guide](PHASE_2_RESEARCH.md) and [extended market context and valuation](PHASE_2_MARKET_CONTEXT.md). User confirmed Phase 1 is working on December 6, 2026 and authorized Phase 2 development. This does not waive production security and release checks or certify unspecified live provider test cases.
 
 ### Phase 3 — multi-AI comparison
 
