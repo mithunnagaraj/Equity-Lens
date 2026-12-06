@@ -19,6 +19,10 @@
     "./compare": {
       "types": "./src/compare.d.mts",
       "import": "./src/compare.mjs"
+    },
+    "./market": {
+      "types": "./src/market.d.mts",
+      "import": "./src/market.mjs"
     }
   }
 }

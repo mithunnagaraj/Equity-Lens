@@ -38,6 +38,9 @@ const mapping={
  operatingCashFlow:{tags:['NetCashProvidedByUsedInOperatingActivities'],unit:'USD',duration:true},
  capitalExpenditure:{tags:['PaymentsToAcquirePropertyPlantAndEquipment'],unit:'USD',duration:true,nonnegative:true},
  dilutedEPS:{tags:['EarningsPerShareDiluted'],unit:'USD/shares',duration:true},
+ depreciation:{tags:['DepreciationDepletionAndAmortization','DepreciationDepletionAndAmortizationPropertyPlantAndEquipment'],unit:'USD',duration:true,nonnegative:true},
+ currentAssets:{tags:['AssetsCurrent'],unit:'USD',duration:false},
+ currentLiabilities:{tags:['LiabilitiesCurrent'],unit:'USD',duration:false},
  cash:{tags:['CashAndCashEquivalentsAtCarryingValue'],unit:'USD',duration:false},
  assets:{tags:['Assets'],unit:'USD',duration:false},
  liabilities:{tags:['Liabilities'],unit:'USD',duration:false},
@@ -68,10 +71,15 @@ export function normalizeAnnual(security,submissions,companyFacts,now=new Date()
   return {periodEnd:filing.periodEnd,periodStart:start??null,currency:'USD',amended:filing.amended,source,fields};
  });
  const sic=String(submissions.sic??'');
+ const recent=submissions.filings.recent;
+ const recentFilings=recent.form.map((form,i)=>({form,accession:recent.accessionNumber?.[i],filed:recent.filingDate?.[i],periodEnd:recent.reportDate?.[i]}))
+ .filter(f=>['10-K','10-K/A','10-Q','10-Q/A','8-K','8-K/A'].includes(f.form)&&accession(f.accession)&&day(f.filed)&&f.filed<=asOf)
+ .sort((a,b)=>b.filed.localeCompare(a.filed)||b.accession.localeCompare(a.accession)).slice(0,8)
+ .map(f=>({form:f.form,filed:f.filed,periodEnd:day(f.periodEnd)?f.periodEnd:null,url:'https://www.sec.gov/Archives/edgar/data/'+Number(security.cik)+'/'+f.accession.replaceAll('-','')+'/'+f.accession+'-index.htm'}));
  const limitations=['Annual 10-K facts only; no live price, quarterly updates, analyst consensus, technical indicators, news, or peer data.','Standard US GAAP tags only; issuer-specific custom tags, segment data and unresolved ambiguities are omitted.','Facts are tied to the original annual filing; later restatements may not be reflected.'];
  if(statements.some(s=>s.amended))limitations.push('An annual amendment was detected; valuation is disabled until the latest amended period is reconciled.');
  if((now-Date.parse(statements[0].periodEnd))/86400000>450)limitations.push('Latest annual period is older than 450 days.');
- return {security:{...security,name:text(submissions.name)||security.name,sic:/^\d{4}$/.test(sic)?sic:null,industry:text(submissions.sicDescription)},retrievedAt,statements,prices:[],sources:statements.map(s=>s.source),limitations};
+ return {security:{...security,name:text(submissions.name)||security.name,sic:/^\d{4}$/.test(sic)?sic:null,industry:text(submissions.sicDescription)},retrievedAt,statements,prices:[],recentFilings,sources:statements.map(s=>s.source),limitations};
 }
 async function boundedJson(response,maxBytes){
  if(!response.body)throw new DataError('Empty SEC response.',502);
