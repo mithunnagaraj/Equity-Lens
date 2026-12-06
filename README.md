@@ -8,6 +8,10 @@ This branch reconstructs the deployed v0.3 alpha from its implementation; it is 
 
 Read [the agreed EquityLens project plan and implementation roadmap](docs/PROJECT_PLAN.md) for the product scope, architecture, research framework, five delivery phases, current blockers and testing gates.
 
+## Repository layout
+
+This branch now uses npm workspaces. Next.js lives in `apps/web`, the provider adapter runtime lives in `packages/ai-engine`, and shared, financial-data and research-engine TypeScript contracts live in `packages/`. The latter two are interfaces only; no financial data vendor or valuation engine has been implemented. The root commands and existing root `.env.local` still work. `npm run typecheck` checks the TypeScript contracts. See [encrypted credential vault](docs/CREDENTIAL_VAULT.md) and [isolated acceptance tests](docs/ISOLATED_QA.md).
+
 ## Run on a Mac
 
 Requires Node.js 22 and npm.

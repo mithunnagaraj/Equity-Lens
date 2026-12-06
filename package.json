@@ -1,24 +1,27 @@
 {
-  "name": "equitylens-byok-alpha",
+  "name": "equitylens",
   "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": "22.x"
   },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "test": "node --test tests/*.test.mjs",
-    "build": "npm test && next build",
-    "start": "next start"
+    "dev": "node scripts/web.mjs dev",
+    "test": "node scripts/web.mjs test",
+    "typecheck": "tsc -p tsconfig.packages.json",
+    "build": "npm run typecheck && npm test && node scripts/web.mjs build",
+    "start": "node scripts/web.mjs start",
+    "test:isolated": "node scripts/isolated-auth.mjs"
   },
   "overrides": {
     "postcss": "8.5.23"
   },
-  "dependencies": {
-    "next": "15.5.29",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@supabase/supabase-js": "2.120.0"
+  "devDependencies": {
+    "typescript": "5.9.3"
   }
 }

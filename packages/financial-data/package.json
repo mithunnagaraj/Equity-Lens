@@ -1,0 +1,14 @@
+{
+  "name": "@equitylens/financial-data",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@equitylens/shared": "0.3.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    }
+  }
+}

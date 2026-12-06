@@ -1,0 +1,16 @@
+{
+  "name": "@equitylens/research-engine",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@equitylens/shared": "0.3.0",
+    "@equitylens/financial-data": "0.3.0",
+    "@equitylens/ai-engine": "0.3.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    }
+  }
+}
