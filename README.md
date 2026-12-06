@@ -66,3 +66,7 @@ The latest branch adds the opt-in encrypted credential vault and TypeScript work
 ## Phase 2 single-company research
 
 The signed-in workspace now includes an initial SEC EDGAR company research feature. Configure `EQUITYLENS_SEC_CONTACT` with a real contact email in root `.env.local`; see [Phase 2 research setup and acceptance](docs/PHASE_2_RESEARCH.md). Supports annual US GAAP 10-K fundamentals, deterministic illustrative valuation, one selected AI model and JSON export. No current market quotes or Canadian-only coverage. This implementation is not a public release.
+
+## Phase 3 multi-provider research
+
+In Company research, choose **Compare multiple AI providers (Phase 3)**, select two to four distinct providers and models, and authorize up to that many calls. The existing financial packet and valuation are shared, models run independently, and the comparison matrix displays alignment, opposing signals, different interpretations and uncertainty. See [Phase 3 setup and acceptance](docs/PHASE_3_COMPARISON.md). No extra service configuration is needed beyond Phase 2 and your chosen provider keys.

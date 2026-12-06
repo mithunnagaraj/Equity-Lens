@@ -113,7 +113,7 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 | --- | --- | --- | --- |
 | 1. Platform foundation | Authentication, profiles, database/RLS, local setup, provider adapter foundation, secure BYOK, testing | Working per developer confirmation; isolated CI passed; remaining release gates tracked | Local clean build, verified signup/login/recovery, reliable email, isolation tests, live provider tests, versioned migrations, secure credential handling |
 | 2. Single-AI research | Financial data engine, deterministic metrics and valuation, interactive research intake, standardized report | Initial SEC-based research implemented on development branch; acceptance pending | One company research report with verified data, citations, reproducible calculations, error handling and export |
-| 3. Multi-AI research | Provider/model selection, shared evidence packet, parallel independent analysis, comparison and synthesis | Not started | At least two selected providers analyze identical inputs; differences and unsupported claims identified; per-run cost/timeout controls |
+| 3. Multi-AI research | Provider/model selection, shared evidence packet, parallel independent analysis, comparison and synthesis | Initial multi-provider comparison implemented; automated/live acceptance pending | At least two selected providers analyze identical inputs; differences and unsupported claims identified; per-run cost/timeout controls |
 | 4. Portfolio and watchlists | Holdings, watchlist, comparison, exposure and monitoring, thesis reassessment | Not started | User-owned data isolated; accurate portfolio calculations; monitoring opt-in and source timestamps |
 | 5. Production and growth | Reliability, performance, security review, public onboarding, deployment pipeline, skill distribution, observability | Not started | Approved release gates, operational runbook, rollback, privacy/retention, licensed data, usage limits and cost controls |
 
@@ -150,6 +150,18 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 - [ ] Finish standardized report acceptance, reproducibility and user experience before calling Phase 2 complete.
 
 See [Phase 2 implementation and acceptance guide](PHASE_2_RESEARCH.md). User confirmed Phase 1 is working on December 6, 2026 and authorized Phase 2 development. This does not waive production security and release checks or certify unspecified live provider test cases.
+
+### Phase 3 — multi-AI comparison
+
+- [x] Multi-provider/model selection (two to four distinct providers), saved or request-only credentials, explicit consent.
+- [x] Single shared financial evidence packet, immutable deterministic metrics and reproducible SHA-256 prompt fingerprint.
+- [x] Parallel independent provider calls, existing per-user quota reservation per model, 25-second per-provider timeout, output cap and partial-result handling.
+- [x] Strict evidence-reference and assessment validation, deterministic metric comparison, separate model narratives and complete JSON export.
+- [ ] Verify automated Phase 3 regression tests and application build.
+- [ ] Live acceptance with at least two selected providers, same issuer/evidence, saved and request-only keys, billing and latency checks.
+- [ ] Final report usability, source quality and outstanding Phase 2 data/valuation acceptance before calling Phase 3 complete.
+
+See [Phase 3 implementation guide](PHASE_3_COMPARISON.md). Model alignment is not fact verification or investment confidence. The user authorized continued development; earlier live acceptance and production gates remain open.
 
 ## 5. Testing and release management
 
