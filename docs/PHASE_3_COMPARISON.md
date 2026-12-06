@@ -27,3 +27,7 @@ Every row displays coverage against the total requested model count, plus underl
 ## Acceptance
 
 Automated fixtures test distinct provider validation, identical prompts, parallelism, evidence fingerprint, per-metric coverage, opposition, uncertainty, partial failures, quota-skipped calls, credential echo rejection, authentication/session/quotas and preserving deterministic data. Existing Phase 1 and Phase 2 tests remain. Test two to four real providers on the same verified SEC issuer with restricted keys and explicit cost consent; inspect actual provider compatibility, billing, latency and output. Test saved and request-only modes and invalid outputs. Phase 2 live SEC/market-data and broader valuation limitations remain; this is not a full investment research report or production release. No additional services, subscriptions or database migrations are required.
+
+## Automated QA evidence
+
+Commit 9211e7f587b41511868f21f4d6c470bd0fd68f5f passed the build job of [GitHub Actions run 47709669540](https://github.com/mithunnagaraj/Equity-Lens/actions/runs/47709669540): clean npm installation, TypeScript checks, 71 automated tests passed (0 failed, 0 skipped), Next.js build and production dependency audit (0 vulnerabilities reported). Earlier complete Phase 3 implementation run 47709526208 passed. The isolated-db rerun for 47709669540 was still in progress when recorded. No live provider charges or live SEC data verification were performed. No new paid resources or database migrations were required.
