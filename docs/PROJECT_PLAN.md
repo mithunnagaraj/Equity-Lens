@@ -111,8 +111,8 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 
 | Phase | Scope | Current status | Exit criteria |
 | --- | --- | --- | --- |
-| 1. Platform foundation | Authentication, profiles, database/RLS, local setup, provider adapter foundation, secure BYOK, testing | In progress — alpha deployed and source uploaded | Local clean build, verified signup/login/recovery, reliable email, isolation tests, live provider tests, versioned migrations, secure credential handling |
-| 2. Single-AI research | Financial data engine, deterministic metrics and valuation, interactive research intake, standardized report | Not started in deployed alpha | One company research report with verified data, citations, reproducible calculations, error handling and export |
+| 1. Platform foundation | Authentication, profiles, database/RLS, local setup, provider adapter foundation, secure BYOK, testing | Working per developer confirmation; isolated CI passed; remaining release gates tracked | Local clean build, verified signup/login/recovery, reliable email, isolation tests, live provider tests, versioned migrations, secure credential handling |
+| 2. Single-AI research | Financial data engine, deterministic metrics and valuation, interactive research intake, standardized report | Initial SEC-based research implemented on development branch; acceptance pending | One company research report with verified data, citations, reproducible calculations, error handling and export |
 | 3. Multi-AI research | Provider/model selection, shared evidence packet, parallel independent analysis, comparison and synthesis | Not started | At least two selected providers analyze identical inputs; differences and unsupported claims identified; per-run cost/timeout controls |
 | 4. Portfolio and watchlists | Holdings, watchlist, comparison, exposure and monitoring, thesis reassessment | Not started | User-owned data isolated; accurate portfolio calculations; monitoring opt-in and source timestamps |
 | 5. Production and growth | Reliability, performance, security review, public onboarding, deployment pipeline, skill distribution, observability | Not started | Approved release gates, operational runbook, rollback, privacy/retention, licensed data, usage limits and cost controls |
@@ -130,13 +130,26 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 - [ ] Validate signup, confirmation, login, password reset and logout in a real browser; fix redirect and email delivery issues.
 - [ ] Test all four providers using restricted user-supplied keys; verify unsupported models, quotas and billing errors.
 - [x] Recover the two deployed migration files with their original versions and document fresh-project setup.
-- [ ] Replay all three migrations on an isolated Supabase instance and verify profile isolation and quota concurrency using test users. Local Supabase config, Mailpit acceptance harness and isolated CI job added; results not yet certified.
+- [x] Replay all three migrations on an isolated Supabase instance and verify profile isolation and quota concurrency using test users. GitHub Actions run 47703143526 completed successfully.
 - [x] Implement opt-in AES-256-GCM credential vault with user/provider-bound AAD, versioned keyring, masked metadata, save/use/rotation/delete, request-only fallback, session checks and automated security tests (GitHub Actions build and audit passed; live provider and isolated acceptance verification remain required).
 - [x] Reorganize into npm workspaces: apps/web, shared and AI packages, and typed financial-data/research-engine contracts; preserve the root dev/build commands. The workspace build/typecheck passed GitHub Actions. Web UI and adapter runtime remain JavaScript pending incremental TypeScript migration.
 - [x] Add a GitHub Actions workflow for clean install, tests, build and dependency audit.
 - [ ] Configure required GitHub checks before linking any automated Vercel deployments. The existing build/typecheck/test/audit workflow has passed; the new isolated database job must also pass.
 
-**Known alpha blockers:** Supabase default email sending rate limits caused registration/recovery errors; hosted authentication settings require dashboard access. The existing hosted DB is shared by local development and the deployed alpha. Do not delete unidentified accounts or bypass email verification. No live end-to-end authentication or provider test has been certified. The uploaded branch is a local-development adaptation, not a byte-identical export of deployed source. The development branch now has an optional encrypted vault and typed workspace packages; the live Vercel alpha is not automatically updated. See docs/CREDENTIAL_VAULT.md and docs/ISOLATED_QA.md. The stock research engine and independent financial-data integration are not yet implemented.
+**Known alpha blockers:** Supabase default email sending rate limits caused registration/recovery errors; hosted authentication settings require dashboard access. The existing hosted DB is shared by local development and the deployed alpha. Do not delete unidentified accounts or bypass email verification. No live end-to-end authentication or provider test has been certified. The uploaded branch is a local-development adaptation, not a byte-identical export of deployed source. The development branch now has an optional encrypted vault and typed workspace packages; the live Vercel alpha is not automatically updated. See docs/CREDENTIAL_VAULT.md and docs/ISOLATED_QA.md. The initial Phase 2 SEC fundamentals and single-model research implementation is now on the development branch. Live SEC and AI acceptance remains pending.
+
+### Phase 2 — initial implementation
+
+- [x] Select initial no-subscription SEC EDGAR source for US GAAP annual reports; document coverage and fair-access constraints.
+- [x] Implement ticker resolution and annual financial statement normalization with filing provenance.
+- [x] Implement deterministic metrics and editable illustrative bear/base/bull cash-flow proxy valuation.
+- [x] Add single-company research intake, one-provider model discovery, request-only or saved BYOK, evidence-format validation and report export.
+- [ ] Verify automated Phase 2 tests and build on latest commit.
+- [ ] Verify live SEC data and each selected provider on actual supported issuers.
+- [ ] Select licensed market-data source and expand market prices, analyst/technical inputs, sector methods, relative valuation and business narrative.
+- [ ] Finish standardized report acceptance, reproducibility and user experience before calling Phase 2 complete.
+
+See [Phase 2 implementation and acceptance guide](PHASE_2_RESEARCH.md). User confirmed Phase 1 is working on December 6, 2026 and authorized Phase 2 development. This does not waive production security and release checks or certify unspecified live provider test cases.
 
 ## 5. Testing and release management
 

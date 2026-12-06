@@ -62,3 +62,7 @@ The existing deployment is not linked to this branch. Before connecting GitHub t
 ## Phase 1 acceptance status
 
 The latest branch adds the opt-in encrypted credential vault and TypeScript workspace layout. See [isolated QA](docs/ISOLATED_QA.md), [vault configuration](docs/CREDENTIAL_VAULT.md) and [QA evidence](docs/PHASE_1_QA.md). The build CI workflow passed for the vault and workspace commits. Isolated database CI results and live authentication/provider tests are still required. The development branch is not deployed automatically.
+
+## Phase 2 single-company research
+
+The signed-in workspace now includes an initial SEC EDGAR company research feature. Configure `EQUITYLENS_SEC_CONTACT` with a real contact email in root `.env.local`; see [Phase 2 research setup and acceptance](docs/PHASE_2_RESEARCH.md). Supports annual US GAAP 10-K fundamentals, deterministic illustrative valuation, one selected AI model and JSON export. No current market quotes or Canadian-only coverage. This implementation is not a public release.
