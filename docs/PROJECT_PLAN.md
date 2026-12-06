@@ -112,7 +112,7 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 | Phase | Scope | Current status | Exit criteria |
 | --- | --- | --- | --- |
 | 1. Platform foundation | Authentication, profiles, database/RLS, local setup, provider adapter foundation, secure BYOK, testing | Working per developer confirmation; isolated CI passed; remaining release gates tracked | Local clean build, verified signup/login/recovery, reliable email, isolation tests, live provider tests, versioned migrations, secure credential handling |
-| 2. Single-AI research | Financial data engine, deterministic metrics and valuation, interactive research intake, standardized report | Initial SEC-based research implemented on development branch; acceptance pending | One company research report with verified data, citations, reproducible calculations, error handling and export |
+| 2. Single-AI research | Financial data engine, deterministic metrics and valuation, interactive research intake, standardized report | Expanded SEC research, manual sourced market context and normalized-input FCFF; live/vendor acceptance pending | One company research report with verified data, citations, reproducible calculations, error handling and export |
 | 3. Multi-AI research | Provider/model selection, shared evidence packet, parallel independent analysis, comparison and synthesis | Initial multi-provider comparison implemented; automated build and regression tests passed; live acceptance pending | At least two selected providers analyze identical inputs; differences and unsupported claims identified; per-run cost/timeout controls |
 | 4. Portfolio and watchlists | Holdings, watchlist, comparison, exposure and monitoring, thesis reassessment | Detailed implementation plan prepared; not started | User-owned data isolated; accurate portfolio calculations; monitoring opt-in and source timestamps |
 | 5. Production and growth | Reliability, performance, security review, public onboarding, deployment pipeline, skill distribution, observability | Not started | Approved release gates, operational runbook, rollback, privacy/retention, licensed data, usage limits and cost controls |
@@ -146,8 +146,9 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 - [x] Add single-company research intake, one-provider model discovery, request-only or saved BYOK, evidence-format validation and report export.
 - [x] Verify automated Phase 2 tests and build: commit 111f60c2 passed 62 tests (zero failures/skips), TypeScript contract checks, Next.js compilation and production dependency audit. See run 47704610895, build job; full isolated-db rerun was still in progress when recorded.
 - [ ] Verify live SEC data and each selected provider on actual supported issuers.
-- [ ] Select licensed market-data source and expand market prices, analyst/technical inputs, sector methods, relative valuation and business narrative.
-- [ ] Finish standardized report acceptance, reproducibility and user experience before calling Phase 2 complete.
+- [x] Implement private dated market-context import, annual multiples and peer comparisons, SMA/RSI, analyst snapshot, business notes, normalized-input FCFF and sensitivity. Vendor terms reviewed; automated market-data licensing remains a separate open gate (no subscription authorized).
+- [ ] Finish live standardized report acceptance and browser verification before calling Phase 2 complete. Added manual quote UI, advanced import and live acceptance harness; automated results must be recorded.
+- [ ] Select and approve a licensed automated market-data feed for public multi-user use; independently verify quotes, Canada/IFRS coverage, broader industry-specific methods and analyst/peer data. Manual import is not an automatic feed.
 
 See [Phase 2 implementation and acceptance guide](PHASE_2_RESEARCH.md). User confirmed Phase 1 is working on December 6, 2026 and authorized Phase 2 development. This does not waive production security and release checks or certify unspecified live provider test cases.
 

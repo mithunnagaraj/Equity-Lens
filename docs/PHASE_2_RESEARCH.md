@@ -50,3 +50,7 @@ Unit and mocked route tests cover issuer resolution, financial fact provenance, 
 ## Automated QA evidence — December 6, 2026
 
 Commit 111f60c22b68b0e2b88294a414b71d3924026fd3: the build job of [GitHub Actions run 47704610895](https://github.com/mithunnagaraj/Equity-Lens/actions/runs/47704610895) completed successfully. Clean npm install, TypeScript contract checks, 62 automated tests (62 passed, 0 failed, 0 skipped), Next.js build, and production dependency audit (0 vulnerabilities reported) passed. The isolated-db job was still in progress when this result was recorded. Phase 1's preceding full isolated database workflow run 47703143526 passed. Phase 2 tests use synthetic financial fixtures and mocked provider/API responses; no live SEC or provider request was certified. Manual live data validation and browser acceptance are outstanding. No production deployment or paid service was provisioned.
+
+## Extended Phase 2 implementation
+
+See [private market context and extended valuation](PHASE_2_MARKET_CONTEXT.md) for the new browser-only dated quote/advanced JSON import, annual P/E/P/B/P/S and ROE, peer multiples, technical indicators, analyst snapshot, normalized-input FCFF/bridge and sensitivity. This extends the original alpha; automatic market-data licensing and real provider acceptance remain pending. The previously reported Phase 2 full CI run 47704610895 subsequently completed successfully.

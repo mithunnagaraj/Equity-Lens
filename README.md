@@ -74,3 +74,7 @@ In Company research, choose **Compare multiple AI providers (Phase 3)**, select 
 ## Phase 4 — portfolio intelligence (planned)
 
 See the [Phase 4 implementation plan](docs/PHASE_4_PLAN.md) for the proposed dashboard, tenant-isolated portfolios and watchlists, CAD/USD valuation, risk calculations, research history, thesis monitoring, market-data gate and QA criteria. This is a plan only; no Phase 4 feature is implemented yet.
+
+### Expanded Phase 2 market context
+
+After generating a company report, use the private manual quote or authorized JSON import. See [market context and FCFF guide](docs/PHASE_2_MARKET_CONTEXT.md), including the opt-in live acceptance script. No automated market-data license or feed has been purchased.
