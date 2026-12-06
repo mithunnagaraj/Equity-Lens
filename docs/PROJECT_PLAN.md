@@ -130,13 +130,13 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 - [ ] Validate signup, confirmation, login, password reset and logout in a real browser; fix redirect and email delivery issues.
 - [ ] Test all four providers using restricted user-supplied keys; verify unsupported models, quotas and billing errors.
 - [x] Recover the two deployed migration files with their original versions and document fresh-project setup.
-- [ ] Replay both migrations on an isolated Supabase instance and verify profile isolation and quota concurrency using test users.
-- [ ] Decide and implement persistent encrypted credential vault with security tests; retain request-only mode as an option if approved.
-- [ ] Reorganize incrementally into the intended TypeScript monorepo.
+- [ ] Replay all three migrations on an isolated Supabase instance and verify profile isolation and quota concurrency using test users. Local Supabase config, Mailpit acceptance harness and isolated CI job added; results not yet certified.
+- [x] Implement opt-in AES-256-GCM credential vault with user/provider-bound AAD, versioned keyring, masked metadata, save/use/rotation/delete, request-only fallback, session checks and automated security tests (GitHub Actions build and audit passed; live provider and isolated acceptance verification remain required).
+- [x] Reorganize into npm workspaces: apps/web, shared and AI packages, and typed financial-data/research-engine contracts; preserve the root dev/build commands. The workspace build/typecheck passed GitHub Actions. Web UI and adapter runtime remain JavaScript pending incremental TypeScript migration.
 - [x] Add a GitHub Actions workflow for clean install, tests, build and dependency audit.
-- [ ] Confirm the workflow runs on GitHub and configure required checks before linking any automated Vercel deployments.
+- [ ] Configure required GitHub checks before linking any automated Vercel deployments. The existing build/typecheck/test/audit workflow has passed; the new isolated database job must also pass.
 
-**Known alpha blockers:** Supabase default email sending rate limits caused registration/recovery errors; hosted authentication settings require dashboard access. The existing hosted DB is shared by local development and the deployed alpha. Do not delete unidentified accounts or bypass email verification. No live end-to-end authentication or provider test has been certified. The uploaded branch is a local-development adaptation, not a byte-identical export of deployed source. The stock research engine and independent financial-data integration are not yet implemented.
+**Known alpha blockers:** Supabase default email sending rate limits caused registration/recovery errors; hosted authentication settings require dashboard access. The existing hosted DB is shared by local development and the deployed alpha. Do not delete unidentified accounts or bypass email verification. No live end-to-end authentication or provider test has been certified. The uploaded branch is a local-development adaptation, not a byte-identical export of deployed source. The development branch now has an optional encrypted vault and typed workspace packages; the live Vercel alpha is not automatically updated. See docs/CREDENTIAL_VAULT.md and docs/ISOLATED_QA.md. The stock research engine and independent financial-data integration are not yet implemented.
 
 ## 5. Testing and release management
 

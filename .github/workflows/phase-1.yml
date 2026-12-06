@@ -23,3 +23,44 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+
+  isolated-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: "3.5.0"
+      - name: Start isolated Supabase and replay migrations
+        run: |
+          supabase --version
+          supabase start --help
+          supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Run local-only authentication and database acceptance tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          envfile="$(mktemp)"
+          trap 'rm -f "$envfile"' EXIT
+          supabase status -o env > "$envfile"
+          set -a
+          source "$envfile"
+          set +a
+          export EQUITYLENS_ISOLATED_TEST=yes
+          export EQUITYLENS_TEST_SUPABASE_URL=http://127.0.0.1:54321
+          export EQUITYLENS_TEST_MAILPIT_URL=http://127.0.0.1:54324
+          export EQUITYLENS_TEST_PUBLISHABLE_KEY="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+          export EQUITYLENS_TEST_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
+          npm run test:isolated
+      - name: Stop disposable local containers
+        if: always()
+        run: supabase stop --no-backup

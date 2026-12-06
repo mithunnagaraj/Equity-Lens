@@ -58,3 +58,7 @@ Sign up with your own email and password. Email confirmation is required. The de
 ## Vercel
 
 The existing deployment is not linked to this branch. Before connecting GitHub to Vercel, set the public Supabase environment variables and NEXT_PUBLIC_APP_URL=https://equitylens-alpha.vercel.app in Vercel. Do not promote this branch until the local build and authentication flows are tested.
+
+## Phase 1 acceptance status
+
+The latest branch adds the opt-in encrypted credential vault and TypeScript workspace layout. See [isolated QA](docs/ISOLATED_QA.md), [vault configuration](docs/CREDENTIAL_VAULT.md) and [QA evidence](docs/PHASE_1_QA.md). The build CI workflow passed for the vault and workspace commits. Isolated database CI results and live authentication/provider tests are still required. The development branch is not deployed automatically.

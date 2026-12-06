@@ -26,3 +26,11 @@ Verified December 6, 2026 on the `equitylens-v0.3` development branch.
 4. Confirm the GitHub workflow runs successfully and establish required checks before enabling deployment automation.
 
 This pass used no live provider keys, did not send Auth mail, and made no hosted database changes.
+
+## Phase 1 follow-up — December 6, 2026
+
+- Applied additive hosted migration 20261206211124_credential_session_check and committed the exact SQL. Transactional synthetic-user checks passed for verified own session, cross-user session rejection, unconfirmed account rejection, expired session rejection and revoked session rejection. Temporary rows rolled back. No provider credential or mail data touched.
+- Vault commit 17abae27 passed clean installation, all automated tests, Next.js build and production dependency audit: https://github.com/mithunnagaraj/Equity-Lens/actions/runs/47702539818.
+- Workspace commit 4b2e47ed passed the same CI checks including TypeScript contract checking: https://github.com/mithunnagaraj/Equity-Lens/actions/runs/47702930163.
+- Optional credential storage is not enabled on the hosted application. Configure server-only secrets locally only after review.
+- Isolated local Supabase configuration and a new CI job now exercise real Auth email verification/recovery via Mailpit, RLS, encryption lifecycle and concurrent quota checks with disposable test users. The new job has not yet been certified. Real browser authentication, live provider tests, hosted SMTP, and required repository checks are still pending.
