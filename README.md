@@ -70,3 +70,7 @@ The signed-in workspace now includes an initial SEC EDGAR company research featu
 ## Phase 3 multi-provider research
 
 In Company research, choose **Compare multiple AI providers (Phase 3)**, select two to four distinct providers and models, and authorize up to that many calls. The existing financial packet and valuation are shared, models run independently, and the comparison matrix displays alignment, opposing signals, different interpretations and uncertainty. See [Phase 3 setup and acceptance](docs/PHASE_3_COMPARISON.md). No extra service configuration is needed beyond Phase 2 and your chosen provider keys.
+
+## Phase 4 — portfolio intelligence (planned)
+
+See the [Phase 4 implementation plan](docs/PHASE_4_PLAN.md) for the proposed dashboard, tenant-isolated portfolios and watchlists, CAD/USD valuation, risk calculations, research history, thesis monitoring, market-data gate and QA criteria. This is a plan only; no Phase 4 feature is implemented yet.
