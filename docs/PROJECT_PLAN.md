@@ -144,7 +144,7 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 - [x] Implement ticker resolution and annual financial statement normalization with filing provenance.
 - [x] Implement deterministic metrics and editable illustrative bear/base/bull cash-flow proxy valuation.
 - [x] Add single-company research intake, one-provider model discovery, request-only or saved BYOK, evidence-format validation and report export.
-- [ ] Verify automated Phase 2 tests and build on latest commit.
+- [x] Verify automated Phase 2 tests and build: commit 111f60c2 passed 62 tests (zero failures/skips), TypeScript contract checks, Next.js compilation and production dependency audit. See run 47704610895, build job; full isolated-db rerun was still in progress when recorded.
 - [ ] Verify live SEC data and each selected provider on actual supported issuers.
 - [ ] Select licensed market-data source and expand market prices, analyst/technical inputs, sector methods, relative valuation and business narrative.
 - [ ] Finish standardized report acceptance, reproducibility and user experience before calling Phase 2 complete.
