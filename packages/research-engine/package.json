@@ -15,6 +15,10 @@
     "./single": {
       "types": "./src/single.d.mts",
       "import": "./src/single.mjs"
+    },
+    "./compare": {
+      "types": "./src/compare.d.mts",
+      "import": "./src/compare.mjs"
     }
   }
 }
