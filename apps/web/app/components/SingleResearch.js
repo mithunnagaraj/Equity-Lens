@@ -2,6 +2,7 @@
 import {readApiResponse} from '../../lib/api-response.mjs';
 import {useState,useRef,useEffect} from 'react';
 import {buildProjection} from '@equitylens/research-engine/projection';
+import {identity,normalizeResearch,cacheKey} from '@equitylens/research-engine/hybrid';
 import InvestorSummary from './InvestorSummary.js';
 import HybridResearch from './HybridResearch.js';
 import MultiProviderPicker,{emptyProviders} from './MultiProviderPicker.js';
@@ -11,8 +12,8 @@ const initial=[{name:'bear',growth:0,discount:12,terminalGrowth:1},{name:'base',
 const names={gemini:'Google Gemini',anthropic:'Anthropic Claude',xai:'xAI Grok',openai:'OpenAI'};
 const format=(value,unit)=>value===null||value===undefined?'Unavailable':unit==='multiple'?new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value)+'x':unit==='shares'?new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(value):unit==='ratio'?new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1}).format(value):new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:unit==='USD/share'||Math.abs(value)<1e6?'standard':'compact',maximumFractionDigits:2}).format(value);
 export default function SingleResearch({getSession}){
- const secret=useRef(null),multiKeys=useRef({}),reportRef=useRef(null),marketRef=useRef(null),hybridRef=useRef(null),hybridCache=useRef(new Map());
- const [projectionSelection,setProjectionSelection]=useState(null);
+ const secret=useRef(null),multiKeys=useRef({}),reportRef=useRef(null),marketRef=useRef(null),hybridRef=useRef(null),hybridCache=useRef(new Map()),runLock=useRef(false),webSecret=useRef(null);
+ const [projectionSelection,setProjectionSelection]=useState(null),[automaticResearch,setAutomaticResearch]=useState(null),[webModel,setWebModel]=useState(''),[webConsent,setWebConsent]=useState(false),[phase,setPhase]=useState('');
  const [multi,setMulti]=useState(emptyProviders);
  const selected=Object.entries(multi).filter(([,p])=>p.enabled);
  function updateMulti(id,patch){setMulti(old=>({...old,[id]:{...old[id],...patch}}));setConsent(false);}
@@ -37,21 +38,39 @@ export default function SingleResearch({getSession}){
   try{const d=await request(p.saved?'/api/credentials':'/api/providers',{provider:id,apiKey,action:'models'});updateMulti(id,{models:d.models??[],model:d.models?.[0]??''});setNotice(names[id]+' models retrieved.');}catch(e){setNotice(e.message);}finally{setBusy(false);}
  }
  async function run(e){
-  e.preventDefault();if(busy)return;
+  e.preventDefault();if(busy||runLock.current)return;
+  const automatic=provider==='web';
   const comparing=provider==='multi';
-  const apiKey=provider&&!comparing&&!saved?key():undefined;
+  const apiKey=provider&&!automatic&&!comparing&&!saved?key():undefined;
+  const webApiKey=automatic?webSecret.current?.value.trim():undefined;
+  if(automatic&&(!webConsent||!webModel.trim()||!webApiKey)){setNotice('Enter a compatible OpenAI model ID and API key, and authorize web research charges.');return;}
+  if(automatic&&webSecret.current)webSecret.current.value='';
   let compareModels;
   if(comparing){
    compareModels=selected.map(([id,p])=>({provider:id,model:p.model,useSaved:p.saved,...(!p.saved?{apiKey:takeMultiKey(id)}:{})}));
    if(compareModels.length<2||!consent||compareModels.some(p=>!p.model||!p.useSaved&&!p.apiKey)){setNotice('Select at least two models, enter each request-only key, and authorize charges.');return;}
-  }else if(provider&&(!model||!consent||!saved&&!apiKey)){setNotice('Choose a model, key source and billing consent.');return;}
-  setBusy(true);setNotice('');setReport(null);setProjectionSelection(null);
+  }else if(provider&&!automatic&&(!model||!consent||!saved&&!apiKey)){setNotice('Choose a model, key source and billing consent.');return;}
+  runLock.current=true;setBusy(true);setNotice('');setPhase('Retrieving SEC filings…');setReport(null);setProjectionSelection(null);setAutomaticResearch(null);
   try{
    const a={horizon,scenarios:scenarios.map(s=>({name:s.name,growth:Number(s.growth)/100,discount:Number(s.discount)/100,terminalGrowth:Number(s.terminalGrowth)/100})),shares:shares.trim()?Number(shares):null};
    if(scenarios.some(s=>['growth','discount','terminalGrowth'].some(k=>s[k]==='')))throw Error('Complete all assumption inputs.');
-   const r=await request(comparing?'/api/research/compare':'/api/research',{ticker:ticker.trim().toUpperCase(),exchange:exchange.trim()||undefined,assumptions:a,...(comparing?{models:compareModels,consent}:provider?{provider,model,apiKey,useSaved:saved,consent}: {})});
+   const r=await request(comparing?'/api/research/compare':'/api/research',{ticker:ticker.trim().toUpperCase(),exchange:exchange.trim()||undefined,assumptions:a,...(comparing?{models:compareModels,consent}:provider&&!automatic?{provider,model,apiKey,useSaved:saved,consent}: {})});
+   if(automatic){
+    setPhase('Retrieving source-linked web research…');
+    const secReport=r.report;
+    try{
+     const s=identity(secReport.packet.security),asOf=secReport.generatedAt.slice(0,10),cacheId=cacheKey(s,asOf);
+     // Use only same-day candidates whose reuse was explicitly authorized by the user.
+     const cached=hybridCache.current.get(cacheId);
+     if(cached){setAutomaticResearch({candidate:normalizeResearch(cached.candidate,s,asOf),mode:cached.mode});}
+     else{
+      const d=await request('/api/research/web',{...s,asOf,model:webModel.trim(),apiKey:webApiKey,consent:true});
+      setAutomaticResearch({candidate:normalizeResearch(d.candidate,s,asOf),mode:'openai_web_search'});
+     }
+    }catch(e){setAutomaticResearch({error:e.message||'Web search failed. SEC financial report retained.'});}
+   }
    setReport(r.report);
-  }catch(e){setNotice(e.message||'Research failed.');}finally{setConsent(false);setBusy(false);}
+  }catch(e){setNotice(e.message||'Research failed.');}finally{runLock.current=false;setConsent(false);setWebConsent(false);setPhase('');setBusy(false);}
  }
  function download(){
   if(!report)return;
@@ -60,19 +79,20 @@ export default function SingleResearch({getSession}){
  }
  const fields=report?.packet.statements[0]?.fields??{};
  let projection=null;if(report){try{projection=buildProjection(report,projectionSelection);}catch{projection=buildProjection(report,null);}}
- useEffect(()=>{if(report?.generatedAt)reportRef.current?.scrollIntoView({block:'start',behavior:'smooth'});},[report?.generatedAt]);
+ useEffect(()=>{if(report?.generatedAt){if(automaticResearch&&hybridRef.current){hybridRef.current.open=true;hybridRef.current.scrollIntoView({block:'start',behavior:'smooth'});}else reportRef.current?.scrollIntoView({block:'start',behavior:'smooth'});}},[report?.generatedAt]);
  function openHybrid(){if(hybridRef.current){hybridRef.current.open=true;hybridRef.current.scrollIntoView({block:'start',behavior:'smooth'});}}
  function openMarket(){if(marketRef.current){marketRef.current.open=true;marketRef.current.scrollIntoView({block:'start',behavior:'smooth'});}}
  return <section className="research"><article className="panel"><p className="eyebrow">PHASE 2–3 / COMPANY RESEARCH</p><h2>Company research</h2><p>Enter a company ticker and choose how to analyze it. See a simple investment overview, five price-scenario horizons and supporting evidence. US GAAP companies only; live market quotes are not yet integrated.</p>
  <form onSubmit={run}><label>Ticker<input required maxLength={12} placeholder="AAPL" value={ticker} onChange={e=>setTicker(e.target.value.toUpperCase())}/></label><details className="research-detail"><summary>Advanced research and DCF settings</summary><div className="research-grid"><label>Exchange (optional)<input maxLength={40} placeholder="Nasdaq" value={exchange} onChange={e=>setExchange(e.target.value)}/></label><label>Projection horizon<select value={horizon} onChange={e=>setHorizon(Number(e.target.value))}>{[3,5,10].map(v=><option key={v} value={v}>{v} years</option>)}</select></label><label>Manual total economic share count (optional)<input type="number" min="1" max="10000000000000" step="1" value={shares} onChange={e=>setShares(e.target.value)} placeholder="Leave blank for total value only"/></label></div>
  <h3>Illustrative assumptions — edit before use</h3><p>Defaults are arbitrary examples, not company forecasts. Discount rate and growth are annual percentages. The model is not suitable for all industries.</p>
  <div className="research-scroll"><table><thead><tr><th>Scenario</th><th>Growth %</th><th>Discount %</th><th>Terminal growth %</th></tr></thead><tbody>{scenarios.map((s,i)=><tr key={s.name}><th>{s.name}</th>{['growth','discount','terminalGrowth'].map(k=><td key={k}><input aria-label={s.name+' '+k} type="number" step=".1" required value={s[k]} onChange={e=>setScenarios(old=>old.map((row,j)=>j===i?{...row,[k]:e.target.value}:row))}/></td>)}</tr>)}</tbody></table></div></details>
- <label>Research interpretation<select disabled={busy} value={provider} onChange={e=>{setProvider(e.target.value);setModel('');setModels([]);setConsent(false);if(secret.current)secret.current.value='';for(const el of Object.values(multiKeys.current))if(el)el.value='';setMulti(emptyProviders());}}><option value="">Financial data and calculations only (no AI charge)</option><option value="multi">Compare multiple AI providers (Phase 3)</option>{Object.entries(names).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
+ <label>Research interpretation<select disabled={busy} value={provider} onChange={e=>{setProvider(e.target.value);setWebConsent(false);if(webSecret.current)webSecret.current.value='';setModel('');setModels([]);setConsent(false);if(secret.current)secret.current.value='';for(const el of Object.values(multiKeys.current))if(el)el.value='';setMulti(emptyProviders());}}><option value="">Financial data and calculations only (no AI charge)</option><option value="web">Automatic web research (OpenAI API)</option><option value="multi">Compare multiple AI providers (Phase 3)</option>{Object.entries(names).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
  {provider==='multi'&&<MultiProviderPicker providers={multi} update={updateMulti} keyRefs={multiKeys} discover={discoverMulti} busy={busy} consent={consent} setConsent={setConsent}/>}
- {provider&&provider!=='multi'&&<><label className="check"><input type="checkbox" checked={saved} onChange={e=>{setSaved(e.target.checked);setModels([]);setModel('');if(secret.current)secret.current.value='';}}/>Use my saved encrypted key (vault must be configured)</label>{!saved&&<label>Request-only API key<input ref={secret} type="password" autoComplete="off" maxLength={512}/></label>}<button type="button" className="secondary" disabled={busy} onClick={discover}>Discover available models</button><label>Model ID<select value={model} onChange={e=>setModel(e.target.value)} required><option value="">Discover models first</option>{models.map(m=><option key={m}>{m}</option>)}</select></label><label className="check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I authorize a single potentially billable AI research request.</label></>}
- <button disabled={busy||(provider==='multi'?(selected.length<2||selected.some(([,p])=>!p.model)||!consent):!!provider&&(!model||!consent))}>{busy?'Retrieving evidence…':'Analyze stock'}</button></form>{notice&&<p role="status">{notice}</p>}</article>
+ {provider==='web'&&<><p>One click retrieves SEC evidence and web research for review. Uses up to two EquityLens daily allowances (one for SEC and one for search; authorized same-day cached research may avoid the second). OpenAI API usage is billed separately from ChatGPT. No automatic retries or background searches.</p><label>OpenAI web-search-capable Responses model ID<input required maxLength={160} placeholder="e.g. gpt-6.2-astra (if available to your API account)" value={webModel} disabled={busy} onChange={e=>{setWebModel(e.target.value);setWebConsent(false);}}/></label><label>Request-only OpenAI API key<input required type="password" autoComplete="off" ref={webSecret} maxLength={512} disabled={busy}/></label><label className="check"><input type="checkbox" checked={webConsent} disabled={busy} onChange={e=>setWebConsent(e.target.checked)}/>Authorize one potentially billable web research request (up to three search calls and 3,000 output tokens).</label></>}
+ {provider&&provider!=='multi'&&provider!=='web'&&<><label className="check"><input type="checkbox" checked={saved} onChange={e=>{setSaved(e.target.checked);setModels([]);setModel('');if(secret.current)secret.current.value='';}}/>Use my saved encrypted key (vault must be configured)</label>{!saved&&<label>Request-only API key<input ref={secret} type="password" autoComplete="off" maxLength={512}/></label>}<button type="button" className="secondary" disabled={busy} onClick={discover}>Discover available models</button><label>Model ID<select value={model} onChange={e=>setModel(e.target.value)} required><option value="">Discover models first</option>{models.map(m=><option key={m}>{m}</option>)}</select></label><label className="check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I authorize a single potentially billable AI research request.</label></>}
+ <button disabled={busy||(provider==='multi'?(selected.length<2||selected.some(([,p])=>!p.model)||!consent):provider==='web'?(!webConsent||!webModel.trim()):!!provider&&(!model||!consent))}>{busy?(phase||'Retrieving evidence…'):provider==='web'?'Analyze stock with web research':'Analyze stock'}</button></form>{notice&&<p role="status">{notice}</p>}</article>
  {report&&<article className="panel research-report" ref={reportRef}><InvestorSummary key={report.generatedAt+'-'+report.packet.security.symbol} report={report} projection={projection} onSelect={selection=>{setProjectionSelection(selection);setReport(old=>old?.webResearch?{...old,webResearch:{...old.webResearch,review:{...old.webResearch.review,forwardConfirmed:false}}}:old);}} openMarket={openMarket} openHybrid={openHybrid}/>
- <details className="research-detail" ref={hybridRef}><summary>Daily web research — ChatGPT or OpenAI API</summary><HybridResearch key={report.generatedAt+'-'+report.packet.security.symbol} report={report} request={request} cache={hybridCache} onApply={result=>{if(result.webResearch.review.quoteConfirmed)setProjectionSelection(result.selection);setReport(old=>old&&old.generatedAt===report.generatedAt&&old.packet.security.symbol===report.packet.security.symbol?{...old,webResearch:result.webResearch,marketSupplement:result.marketSupplement}:old);}}/></details>
+ <details className="research-detail" ref={hybridRef}><summary>Daily web research — ChatGPT or OpenAI API</summary><HybridResearch key={report.generatedAt+'-'+report.packet.security.symbol} report={report} request={request} cache={hybridCache} automaticResearch={automaticResearch} onApply={result=>{if(result.webResearch.review.quoteConfirmed)setProjectionSelection(result.selection);setReport(old=>old&&old.generatedAt===report.generatedAt&&old.packet.security.symbol===report.packet.security.symbol?{...old,webResearch:result.webResearch,marketSupplement:result.marketSupplement}:old);}}/></details>
  <details className="research-detail" ref={marketRef}><summary>Market data, quote and extended valuation</summary> <MarketSupplement key={report.generatedAt+'-'+report.packet.security.symbol} report={report} request={request} onApply={value=>{setProjectionSelection(null);setReport(old=>old&&old.generatedAt===report.generatedAt&&old.packet.security.symbol===report.packet.security.symbol?{...old,marketSupplement:value,webResearch:old.webResearch?{...old.webResearch,review:{...old.webResearch.review,quoteConfirmed:false,shareBasisConfirmed:false,forwardConfirmed:false}}:null}:old);}}/>
 </details>
  {report.comparison&&<details className="research-detail"><summary>Compare AI analyst interpretations</summary><ComparisonReport comparison={report.comparison}/></details>}

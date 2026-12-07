@@ -34,3 +34,13 @@ test('unavailable quote and horizons stay unavailable, same-day cache identity i
  const c={...candidate(),quote:null,forward:[]};assert.equal(normalizeResearch(c,security,date).quote,null);assert.throws(()=>normalizeResearch({...c,forward:candidate().forward},security,date));
  assert.equal(cacheKey(security,date),cacheKey({...security,name:'Other label'},date));assert.notEqual(cacheKey(security,date),cacheKey(security,'2026-12-07'));
 });
+
+test('import accepts a single complete JSON fence and normalizes exchange capitalization; rejects incomplete or unrelated text',()=>{
+ const c=candidate();assert.deepEqual(normalizeResearch('```json\n'+JSON.stringify(c)+'\n```',security,date),c);
+ assert.deepEqual(normalizeResearch(JSON.stringify({...c,exchange:'NASDAQ'}),security,date),c);
+ assert.throws(()=>normalizeResearch('Here is the result: '+JSON.stringify(c),security,date),/Invalid JSON/);
+ assert.throws(()=>normalizeResearch(JSON.stringify(c).slice(0,-1),security,date),/Invalid JSON/);
+ assert.throws(()=>normalizeResearch({...c,asOf:'2026-12-05'},security,date),/UTC date/);
+ assert.throws(()=>normalizeResearch({...c,observations:[{...c.observations[0],asOf:'2023-01-01'}]},security,date),/Observation 1/);
+ assert.throws(()=>normalizeResearch({...c,forward:[{...c.forward[0],targetDate:'2027-12-05'}]},security,date),/Forward row 1/);
+});

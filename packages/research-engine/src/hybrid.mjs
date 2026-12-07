@@ -27,8 +27,15 @@ export function researchPrompt(security,asOf){
 }
 export function normalizeResearch(raw,security,now,{allowedUrls=null}={}){
  const s=identity(security);if(!day(now))fail('Invalid research date.');
- if(typeof raw==='string'){if(raw.length>32000)fail('Research JSON exceeds size limit.');try{raw=JSON.parse(raw);}catch{fail('Paste valid JSON only (without markdown fences).');}}
- if(!obj(raw,['version','symbol','exchange','currency','asOf','quote','observations','forward'])||raw.version!==1||raw.symbol!==s.symbol||raw.exchange!==s.exchange||raw.currency!==s.currency||!day(raw.asOf)||raw.asOf!==now)fail('Research must match this issuer, exchange, currency and report date.');
+ if(typeof raw==='string'){
+  if(raw.length>32000)fail('Research JSON exceeds 32 KB. Copy the complete JSON response, not the prompt.');
+  // Accept one complete fenced JSON block, but not prose, multiple blocks or an incomplete response.
+  const trimmed=raw.trim().replace(/^\uFEFF/,'').trim(),fence=trimmed.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i);
+  try{raw=JSON.parse(fence?fence[1]:trimmed);}catch{fail('Invalid JSON. Copy the entire response, including its opening and closing braces. A single JSON code block is accepted.');}
+ }
+ if(!obj(raw,['version','symbol','exchange','currency','asOf','quote','observations','forward'])||raw.version!==1)fail('Unexpected response structure. Use the current EquityLens prompt; the JSON must contain version, symbol, exchange, currency, asOf, quote, observations and forward.');
+ if(raw.symbol!==s.symbol||typeof raw.exchange!=='string'||raw.exchange.toUpperCase()!==s.exchange.toUpperCase()||raw.currency!==s.currency)fail('The research security does not match this report. Generate the prompt for the same ticker, exchange and currency.');
+ if(!day(raw.asOf)||raw.asOf!==now)fail('Research date must match the report UTC date ('+now+'). Copy the current prompt or generate a fresh report.');
  const url=v=>{const u=sourceURL(v);if(allowedUrls&&!allowedUrls.has(u))fail('A research URL was not returned in the provider search citations or sources.');return u;};
  const recent=(d,max)=>day(d)&&d<=now&&days(now,d)<=max;
  let quote=null;
@@ -38,16 +45,16 @@ export function normalizeResearch(raw,security,now,{allowedUrls=null}={}){
  }
  if(!Array.isArray(raw.observations)||raw.observations.length>10)fail('Provide at most ten research observations.');
  const seen=new Set();
- const observations=raw.observations.map(o=>{
-  if(!obj(o,['category','kind','text','asOf','url'])||!categories.includes(o.category)||seen.has(o.category)||!['fact','estimate','opinion'].includes(o.kind)||!clean(o.text,500)||!recent(o.asOf,365)||/\b(?:buy now|sell now|guaranteed return)\b/i.test(o.text))fail('Invalid, duplicated or undated research observation.');
+ const observations=raw.observations.map((o,index)=>{
+  if(!obj(o,['category','kind','text','asOf','url'])||!categories.includes(o.category)||seen.has(o.category)||!['fact','estimate','opinion'].includes(o.kind)||!clean(o.text,500)||!recent(o.asOf,365)||/\b(?:buy now|sell now|guaranteed return)\b/i.test(o.text))fail('Observation '+(index+1)+': invalid category, duplicate, missing/old date, kind, or text. Remove only unsupported rows or regenerate research.');
   seen.add(o.category);return {category:o.category,kind:o.kind,text:o.text.trim(),asOf:o.asOf,url:url(o.url)};
  });
  if(!Array.isArray(raw.forward)||raw.forward.length>5||!quote&&raw.forward.length)fail('Forward scenarios require a dated closing price and up to five horizon rows.');
  const months=new Set();
- const forward=raw.forward.map(f=>{
-  if(!obj(f,['months','targetDate','asOf','url','rationale','scenarios'])||!horizonMonths.includes(f.months)||months.has(f.months)||f.targetDate!==dateAt(quote.asOf,f.months)||!recent(f.asOf,30)||Math.abs(days(f.asOf,quote.asOf))>7||!clean(f.rationale,500)||!Array.isArray(f.scenarios)||f.scenarios.length!==3)fail('Invalid forward horizon, dated source or rationale.');
+ const forward=raw.forward.map((f,index)=>{
+  if(!obj(f,['months','targetDate','asOf','url','rationale','scenarios'])||!horizonMonths.includes(f.months)||months.has(f.months)||f.targetDate!==dateAt(quote.asOf,f.months)||!recent(f.asOf,30)||Math.abs(days(f.asOf,quote.asOf))>7||!clean(f.rationale,500)||!Array.isArray(f.scenarios)||f.scenarios.length!==3)fail('Forward row '+(index+1)+': invalid horizon, date, rationale or scenario count. The target date must be the close date plus the specified months. Omit unsupported horizons.');
   months.add(f.months);const scenarios=f.scenarios.map((a,i)=>{
-   if(!obj(a,['name','eps','pe'])||a.name!==names[i]||!pos(a.eps)||!pos(a.pe)||a.pe>200)fail('Forward scenarios need ordered positive EPS and P/E (max 200).');
+   if(!obj(a,['name','eps','pe'])||a.name!==names[i]||!pos(a.eps)||!pos(a.pe)||a.pe>200)fail('Forward row '+(index+1)+': each bear/base/bull scenario needs positive EPS and P/E no greater than 200.');
    return {name:a.name,eps:a.eps,pe:a.pe};
   });
   if(scenarios.some((a,i)=>i&&(a.eps<scenarios[i-1].eps||a.pe<scenarios[i-1].pe)))fail('Bear/base/bull assumptions must be ordered.');
