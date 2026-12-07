@@ -1,4 +1,5 @@
 'use client';
+import {readApiResponse} from '../../lib/api-response.mjs';
 import {useState,useRef} from 'react';
 const names={gemini:'Google Gemini',anthropic:'Anthropic Claude',xai:'xAI Grok',openai:'OpenAI'};
 export default function SavedCredentials({getSession}){
@@ -13,8 +14,7 @@ export default function SavedCredentials({getSession}){
    const {data,error}=await getSession();
    if(error||!data.session)throw Error('Sign in again.');
    const response=await fetch('/api/credentials',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action,provider,apiKey,model,consent:action==='save'?allowStore:action==='test'?allowCharge:undefined}),cache:'no-store'});
-   const body=await response.json();
-   if(!response.ok)throw Error(body.error||'Credential operation failed.');
+   const body=await readApiResponse(response);
    if(action==='list'){setStored(body.credentials??[]);setNotice('Saved credentials refreshed.');}
    if(action==='save'){setStored(old=>[...old.filter(x=>x.provider!==provider),body.credential]);setModels([]);setModel('');setNotice('Credential encrypted and saved; not yet validated.');}
    if(action==='delete'){setStored(old=>old.filter(x=>x.provider!==provider));setModels([]);setModel('');setNotice('Saved credential deleted. Revoke it separately in the provider dashboard if necessary.');}

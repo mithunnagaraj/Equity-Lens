@@ -1,6 +1,5 @@
-import {callProvider,validProvider,validModel,validKey,publicError} from '../../../lib/providers.mjs';
-import {createClient} from '@supabase/supabase-js';
-const SUPABASE_URL=process.env.NEXT_PUBLIC_SUPABASE_URL,KEY=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+import {callProvider,validProvider,validModel,validKey,publicError,ProviderError} from '../../../lib/providers.mjs';
+import {authorizeProviderRequest,AuthorizationError} from '../../../lib/provider-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=30;
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -22,14 +21,16 @@ export async function POST(req){
  if(!validKey(key))return reply({error:'Enter a valid API key.'},400);
  if(!['models','test'].includes(action))return reply({error:'Invalid provider action.'},400);
  if(action==='test'&&(consent!==true||!validModel(model)))return reply({error:'Select a valid model and confirm consent.'},400);
- if(!SUPABASE_URL||!KEY)return reply({error:'Configure Supabase in .env.local.'},503);
  try{
- const c=createClient(SUPABASE_URL,KEY,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
- const {data,error}=await c.auth.getUser(auth.slice(7));
- if(error||!data.user||!data.user.email_confirmed_at)return reply({error:'A verified email account is required.'},401);
- const quota=await c.rpc('consume_byok_quota');
- if(quota.error)return reply({error:'Request authorization unavailable.'},503);
- if(quota.data!==true)return reply({error:'Daily request limit reached or session invalid.'},429);
- return reply(await callProvider(provider,key,action,model));
- }catch(e){return reply({error:publicError(e)},502);}
+  await authorizeProviderRequest(auth);
+  return reply(await callProvider(provider,key,action,model));
+ }catch(e){
+  if(e instanceof AuthorizationError)return reply({error:e.message,code:e.code},e.status);
+  if(e instanceof ProviderError){
+   const code=e.status===401||e.status===403?'PROVIDER_KEY_REJECTED':e.status===402||e.status===429?'PROVIDER_BILLING_OR_QUOTA':e.status===404?'PROVIDER_MODEL_UNAVAILABLE':e.status===400?'PROVIDER_INVALID_REQUEST':'PROVIDER_UNAVAILABLE';
+   const status=[400,401,402,403,404,422,429].includes(e.status)?e.status:502;
+   return reply({error:publicError(e),code},status);
+  }
+  return reply({error:'Provider validation failed. Try again.',code:'VALIDATION_UNAVAILABLE'},502);
+ }
 }

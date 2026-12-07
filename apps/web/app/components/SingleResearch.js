@@ -1,4 +1,5 @@
 'use client';
+import {readApiResponse} from '../../lib/api-response.mjs';
 import {useState,useRef} from 'react';
 import MultiProviderPicker,{emptyProviders} from './MultiProviderPicker.js';
 import ComparisonReport from './ComparisonReport.js';
@@ -16,7 +17,7 @@ export default function SingleResearch({getSession}){
  async function request(path,body){
   const {data,error}=await getSession();if(error||!data.session)throw Error('Sign in again.');
   const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(body),cache:'no-store'});
-  const d=await r.json();if(!r.ok)throw Error(d.error||'Research request failed.');return d;
+  return readApiResponse(r);
  }
  function key(){const value=secret.current?.value.trim();if(secret.current)secret.current.value='';return value;}
  async function discover(){

@@ -68,3 +68,26 @@ test('provider route requires confirmed auth and quota before contacting Gemini'
  assert.equal(result.headers.get('cache-control'), 'no-store');
  assert.deepEqual(await result.json(), { models: ['gemini-3.1-flash-lite', 'gemini-2.5-pro'] });
 });
+
+test('OpenAI project keys validate through stateless REST authorization; errors retain safe codes',async t=>{
+ const projectKey='sk-proj-'+ 'A'.repeat(150);let upstreamStatus=200,authStatus=200,quota=true,calls=0;
+ t.mock.method(globalThis,'fetch',async(input,options)=>{
+  const u=new URL(input);
+  if(u.pathname==='/auth/v1/user')return authStatus===200?Response.json({id:'test-user',email_confirmed_at:'2026-12-06'}):new Response('private auth error',{status:authStatus});
+  if(u.pathname==='/rest/v1/rpc/consume_byok_quota')return Response.json(quota);
+  assert.equal(u.hostname,'api.openai.com');assert.equal(new Headers(options.headers).get('authorization'),'Bearer '+projectKey);calls++;
+  return upstreamStatus===200?Response.json({data:[{id:'gpt-test'}]}):new Response('private upstream '+projectKey,{status:upstreamStatus});
+ });
+ const p={provider:'openai',apiKey:projectKey,action:'models'};
+ let r=await POST(request(p));assert.equal(r.status,200);assert.deepEqual(await r.json(),{models:['gpt-test']});
+ upstreamStatus=401;r=await POST(request(p));assert.equal(r.status,401);let b=await r.json();assert.equal(b.code,'PROVIDER_KEY_REJECTED');assert.ok(!JSON.stringify(b).includes(projectKey));
+ upstreamStatus=429;r=await POST(request(p));assert.equal(r.status,429);assert.equal((await r.json()).code,'PROVIDER_BILLING_OR_QUOTA');
+ quota=false;r=await POST(request(p));assert.equal(r.status,429);assert.equal((await r.json()).code,'EQUITYLENS_QUOTA');assert.equal(calls,3);
+ authStatus=401;r=await POST(request(p));assert.equal(r.status,401);assert.equal((await r.json()).code,'SESSION_INVALID');assert.equal(calls,3);
+});
+test('auth upstream malformed response and network failure return sanitized JSON',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>new Response('<html>secret trace</html>',{status:200}));
+ let r=await POST(request());assert.equal(r.status,503);assert.equal((await r.json()).code,'AUTH_RESPONSE_INVALID');
+ globalThis.fetch.mock.mockImplementation(async()=>{throw TypeError('dD is not a constructor');});
+ r=await POST(request());assert.equal(r.status,503);assert.equal((await r.json()).code,'AUTH_UNAVAILABLE');
+});
