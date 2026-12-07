@@ -152,6 +152,10 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 
 See [Phase 2 implementation and acceptance guide](PHASE_2_RESEARCH.md) and [extended market context and valuation](PHASE_2_MARKET_CONTEXT.md). User confirmed Phase 1 is working on December 6, 2026 and authorized Phase 2 development. This does not waive production security and release checks or certify unspecified live provider test cases.
 
+### Investor-first report refinement (Phase 2 and 3)
+
+See [Investor-first research report](INVESTOR_REPORT_SPEC.md). User feedback requires a concise investment thesis, 3-month, 6-month, 1-year, 3-year and 5-year conditional price scenarios, plain-language analyst-style sections and expandable calculations. AAPL screenshot confirms one live SEC report generated; other issuer, provider, market-data and forecast acceptance remains open. Treat the new specification as a planned refinement, not a completed feature.
+
 ### Phase 3 — multi-AI comparison
 
 - [x] Multi-provider/model selection (two to four distinct providers), saved or request-only credentials, explicit consent.
