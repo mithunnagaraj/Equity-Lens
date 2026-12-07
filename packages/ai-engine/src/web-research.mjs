@@ -19,5 +19,5 @@ export async function webResearchOpenAI(key,model,prompt,fetcher=fetch){
  const raw=parts.map(p=>p.text).join('');
  const urls=[...parts.flatMap(p=>(p.annotations??[]).filter(a=>a.type==='url_citation').map(a=>a.url)),...searches.flatMap(x=>(x.action?.sources??[]).map(s=>s.url))].filter(x=>typeof x==='string').slice(0,100);
  if(!raw.trim()||raw.length>32000||!urls.length||raw.includes(key)||urls.some(u=>u.includes(key)))throw new ProviderError(422);
- return {raw,urls};
+ return {raw,urls,searchCalls:searches.length};
 }

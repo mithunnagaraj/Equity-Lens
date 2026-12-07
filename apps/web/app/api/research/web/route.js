@@ -19,7 +19,10 @@ export async function POST(req){
   const allowed=new Set();for(const u of result.urls){try{allowed.add(sourceURL(u));}catch{}}
   const {candidate,warnings}=normalizeResearchPartial(result.raw,s,now,{allowedUrls:allowed});
   if(JSON.stringify(candidate).includes(input.apiKey))throw new ProviderError(422);
-  return reply({candidate,warnings,mode:'openai_web_search',warning:'Provider source links matched; factual accuracy and data rights are not independently verified. Review each source. Search and token charges may apply.'});
+  const linked=[candidate.quote?.url,...candidate.observations.map(o=>o.url),...candidate.forward.map(f=>f.url)].filter(Boolean);
+  const sourceCount=new Set(linked).size;
+  const yahooReferenced=linked.some(u=>{const host=new URL(u).hostname;return host==='finance.yahoo.com'||host.endsWith('.finance.yahoo.com');});
+  return reply({candidate,warnings,validation:{checkedAt:new Date().toISOString(),model:input.model,searchCalls:result.searchCalls,sourceCount,yahooReferenced},mode:'openai_web_search',warning:'Provider source links matched; factual accuracy and data rights are not independently verified. Review each source. Search and token charges may apply.'});
  }catch(e){
   if(e instanceof AuthorizationError)return reply({error:e.message,code:e.code},e.status);
   if(e instanceof ProviderError)return reply({error:publicError(e)+' A search attempt may have incurred charges.'},[400,401,402,403,404,422,429].includes(e.status)?e.status:502);

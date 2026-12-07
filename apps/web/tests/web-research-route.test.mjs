@@ -9,7 +9,7 @@ test('OpenAI Responses requests web search explicitly with bounded tools, token 
   assert.equal(u,'https://api.openai.com/v1/responses');assert.equal(init.headers.Authorization,'Bearer '+key);assert.equal(init.redirect,'error');const body=JSON.parse(init.body);
   assert.equal(body.model,model);assert.equal(body.tools[0].type,'web_search');assert.equal(body.tool_choice,'required');assert.equal(body.max_tool_calls,3);assert.equal(body.max_output_tokens,3000);assert.equal(body.store,false);assert.ok(!JSON.stringify(body).includes(key));return Response.json(result());
  });
- assert.equal(JSON.parse(r.raw).quote.price,30);assert.deepEqual(r.urls,[url]);
+ assert.equal(JSON.parse(r.raw).quote.price,30);assert.deepEqual(r.urls,[url]);assert.equal(r.searchCalls,1);
 });
 test('reject incomplete, tool-free, uncited and key-echo output without retry',async()=>{
  for(const v of [{...result(),status:'incomplete'},{...result(),output:result().output.slice(1)},result(JSON.stringify(payload),[]),result(key),result(JSON.stringify(payload),[url+'?key='+key])]){
@@ -25,5 +25,5 @@ test('web route enforces user verification and quota; rejects unmatched sources 
  const env={NEXT_PUBLIC_SUPABASE_URL:'https://auth.example',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-publishable-key'},old={...process.env};Object.assign(process.env,env);t.after(()=>{for(const k of Object.keys(env))if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];});
  let verified=false,quota=false,valid=true,calls=0;
  t.mock.method(globalThis,'fetch',async(u,init)=>{const p=new URL(u);if(p.pathname==='/auth/v1/user')return Response.json({id:'test-user',email_confirmed_at:verified?today:null});if(p.pathname.endsWith('/rpc/consume_byok_quota'))return Response.json(quota);assert.equal(p.hostname,'api.openai.com');calls++;return Response.json(result(JSON.stringify(payload),valid?[url]:['https://other.example/quote']));});
- assert.equal((await POST(req())).status,401);verified=true;assert.equal((await POST(req())).status,429);assert.equal(calls,0);quota=true;let r=await POST(req());assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');const raw=await r.text();assert.equal(JSON.parse(raw).candidate.quote.price,30);assert.ok(!raw.includes(key));valid=false;r=await POST(req());assert.equal(r.status,422);assert.equal(calls,2);
+ assert.equal((await POST(req())).status,401);verified=true;assert.equal((await POST(req())).status,429);assert.equal(calls,0);quota=true;let r=await POST(req());assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');const raw=await r.text();const parsed=JSON.parse(raw);assert.equal(parsed.candidate.quote.price,30);assert.equal(parsed.validation.model,model);assert.equal(parsed.validation.searchCalls,1);assert.equal(parsed.validation.sourceCount,1);assert.equal(parsed.validation.yahooReferenced,false);assert.ok(Number.isFinite(Date.parse(parsed.validation.checkedAt)));assert.ok(!raw.includes(key));valid=false;r=await POST(req());assert.equal(r.status,422);assert.equal(calls,2);
 });
