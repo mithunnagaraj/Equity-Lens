@@ -26,7 +26,7 @@ export function analystMetrics(packet){
  if(q?.status==='available'&&!q.superseded&&!q.stale){
   const c=q.current,b=q.prior,ids=[q.source.id];
   add('Q1R','Latest three-month sales',get(c,'revenue'),'USD',ids,c.periodEnd);
-  add('Q1G','Latest three-month sales growth year over year',growth(get(c,'revenue'),get(b,'revenue')),'ratio',ids,c.periodEnd);
+  if(c.fields.revenue?.tag&&c.fields.revenue.tag===b?.fields?.revenue?.tag)add('Q1G','Latest three-month sales growth year over year',growth(get(c,'revenue'),get(b,'revenue')),'ratio',ids,c.periodEnd);
   add('Q1N','Latest three-month net profit margin',ratio(get(c,'netIncome'),get(c,'revenue')),'ratio',ids,c.periodEnd);
   add('Q1E','Latest three-month diluted EPS (reported, not annualized)',get(c,'dilutedEPS'),'USD/share',ids,c.periodEnd);
  }

@@ -3,10 +3,11 @@ import {normalizeAnnual} from '@equitylens/financial-data/sec';
 import {buildReport,defaultAssumptions,interpretationPrompt} from '@equitylens/research-engine/single';
 import {comparisonPacket} from '@equitylens/research-engine/compare';
 import {security,submissions,companyFacts,now} from './fixtures/annual.mjs';
-const accession='0000001234-26-000009',filed='2026-12-01',end='2026-11-15',start='2026-08-17',priorEnd='2025-11-16',priorStart='2025-08-18';
-const asOf=new Date('2026-12-06T12:00:00Z');
+const accession='0000001234-26-000009',filed='2027-02-12',end='2026-12-31',start='2026-10-01',priorEnd='2025-12-31',priorStart='2025-10-01';
+const asOf=new Date('2027-02-20T12:00:00Z');
 function fixture(){
  const sub=structuredClone(submissions),f=structuredClone(companyFacts),us=f.facts['us-gaap'];
+ for(const values of Object.values(sub.filings.recent))values.splice(2,1); // Remove unrelated future fixture 10-Q.
  for(const [k,v] of Object.entries({form:'10-Q',accessionNumber:accession,reportDate:end,filingDate:filed}))sub.filings.recent[k].push(v);
  // Synthetic quarterly facts (no real issuer data). The quarter is later than the fixture's annual period.
  const rec=(val,st,en)=>({val,start:st,end:en,accn:accession,form:'10-Q',filed});
@@ -28,9 +29,9 @@ test('quarterly normalization uses exact filing and 3-month dates, ignores YTD a
 test('quarterly evidence rejects mismatched currency, conflicting facts, and future or amended filings',()=>{
  const a=fixture();a.us.NetIncomeLoss.units.USD.push({...a.us.NetIncomeLoss.units.USD.at(-2),val:999});
  const r=normalize(a);assert.equal(r.quarterly.current.fields.netIncome.value,null);
- const b=fixture();for(const [k,v] of Object.entries({form:'10-Q/A',accessionNumber:'0000001234-26-000010',reportDate:end,filingDate:'2026-12-05'}))b.sub.filings.recent[k].push(v);
+ const b=fixture();for(const [k,v] of Object.entries({form:'10-Q/A',accessionNumber:'0000001234-26-000010',reportDate:end,filingDate:'2027-02-15'}))b.sub.filings.recent[k].push(v);
  assert.equal(normalize(b).quarterly.status,'unavailable');assert.match(normalize(b).quarterly.reason,/amendment/);
- const c=fixture();c.sub.filings.recent.filingDate.at(-1);c.sub.filings.recent.filingDate[c.sub.filings.recent.filingDate.length-1]='2027-01-01';
+ const c=fixture();c.sub.filings.recent.filingDate[c.sub.filings.recent.filingDate.length-1]='2027-03-01';
  assert.equal(normalize(c).quarterly.status,'unavailable');
  const d=fixture();d.us.NetIncomeLoss.units.USD=d.us.NetIncomeLoss.units.USD.filter(x=>x.accn!==accession);
  assert.equal(normalize(d).quarterly.current.fields.netIncome.value,null);
@@ -57,4 +58,10 @@ test('annual current ratio, gross margin and weighted-average shares use origina
  let r=buildReport(p,defaultAssumptions);
  assert.equal(m(r,'A1').value,.4);assert.equal(m(r,'A2').value,2);assert.ok(Math.abs(m(r,'A6').value+10/110)<1e-12);
  p.security.sic='6021';r=buildReport(p,defaultAssumptions);assert.equal(m(r,'A2'),undefined);
+});
+
+test('overlapping annual and quarterly periods fail closed; differing revenue tags do not imply comparable growth',()=>{
+ const p=fixture();for(const tag of Object.values(p.us))for(const rows of Object.values(tag.units))for(const x of rows)if(x.accn===accession&&x.start===start)x.start='2026-09-29';
+ assert.equal(normalize(p).quarterly.status,'unavailable');assert.match(normalize(p).quarterly.reason,/overlaps/);
+ const r=normalize(fixture());r.quarterly.prior.fields.revenue.tag='us-gaap:DifferentRevenueConcept';assert.equal(m(buildReport(r,defaultAssumptions),'Q1G'),undefined);
 });

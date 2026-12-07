@@ -36,6 +36,7 @@ export function normalizeQuarter(security,submissions,facts,now,annualEnd){
  const rev=choose(facts,specs.revenue,latest,latest.periodEnd),ep=choose(facts,specs.dilutedEPS,latest,latest.periodEnd);
  const start=rev.periodStart??ep.periodStart;
  if(!start)return {status:'unavailable',reason:'Three-month reporting period could not be established.',source};
+ if(day(annualEnd)&&latest.periodEnd>annualEnd&&start<=annualEnd)return {status:'unavailable',reason:'Quarter overlaps the latest annual reporting period; reporting windows need reconciliation.',source};
  const current={periodEnd:latest.periodEnd,periodStart:start,fields:Object.fromEntries(Object.entries(specs).map(([k,s])=>[k,choose(facts,s,latest,latest.periodEnd,start)]))};
  // Comparative quarter is identified by unique period end in same accession, not by calendar quarter.
  const ends=new Set();
