@@ -83,3 +83,16 @@ export function projectionTemplate(report){
  const s=report.packet.security;
  return {symbol:s.symbol,exchange:s.exchange,currency:s.currency,rightsConfirmed:false,shareBasisConfirmed:false,epsBasis:'forward_12_months_at_horizon',asOf:m.asOf,source:'',rows:horizons.map(h=>({months:h.months,targetDate:targetDate(m.asOf,h.months),rationale:'',scenarios:names.map(name=>({name,eps:null,pe:null}))}))};
 }
+
+// Called only with normalized candidate data. No user attestation is inferred, no returns calculated.
+export function buildCandidateProjection(report,data){
+ const q=data.quote,s=report.packet.security,now=report.generatedAt.slice(0,10);
+ const m={asOf:q?.asOf??null,price:q?.price??null,currency:s.currency,now};
+ const reason=!q?'No eligible web closing-price candidate.':eligible(report,m);
+ const rows=reason?unavailable(reason,m.asOf):horizons.map(h=>{
+  const f=data.forward.find(x=>x.months===h.months);
+  if(!f)return unavailable('No supported forward assumptions for this horizon.',m.asOf).find(x=>x.months===h.months);
+  try{const r=calculate(h,m,f.scenarios);return {...r,rationale:f.rationale,url:f.url,scenarios:r.scenarios.map(a=>({...a,priceChange:null,annualizedPriceChange:null}))};}catch{return unavailable('Invalid scenario calculation.',m.asOf).find(x=>x.months===h.months);}
+ });
+ return {version:'1.0',method:'unreviewed_web_scenarios',asOf:m.asOf,referencePrice:m.price,currency:s.currency,quoteSource:q?{label:'Unreviewed web closing-price candidate',asOf:q.asOf,url:q.url}:null,rows,warnings:['Provisional scenario arithmetic only. AI-derived data, assumptions, source claims and share/split basis are not independently verified. Price-change percentages are withheld until reviewed. This is not an analyst consensus or a guarantee.']};
+}

@@ -7,15 +7,15 @@ const today=()=>new Date().toISOString().slice(0,10);
 export default function HybridResearch({report,request,cache,onApply,automaticResearch=null}){
  const security=report.packet.security,asOf=report.generatedAt.slice(0,10);
  const [candidate,setCandidate]=useState(()=>automaticResearch?.candidate??null),[mode,setMode]=useState(()=>automaticResearch?.candidate?(automaticResearch.mode??'openai_web_search'):null),[raw,setRaw]=useState(''),[notice,setNotice]=useState(()=>automaticResearch?.error??(automaticResearch?.candidate?'Automatic research retrieved. Review the source links below.':'')),[error,setError]=useState(()=>!!automaticResearch?.error),[busy,setBusy]=useState(false),[model,setModel]=useState(''),[consent,setConsent]=useState(false),[rights,setRights]=useState(false),[quoteReviewed,setQuoteReviewed]=useState(false),[basis,setBasis]=useState(false),[forwardReviewed,setForwardReviewed]=useState(false),[replace,setReplace]=useState(false),[cacheConsent,setCacheConsent]=useState(false);
- const key=useRef(null),promptRef=useRef(null),reviewRef=useRef(null),statusRef=useRef(null),searchLock=useRef(false);
- useEffect(()=>{if(candidate)reviewRef.current?.scrollIntoView({block:'start',behavior:'smooth'});},[candidate]);
+ const key=useRef(null),promptRef=useRef(null),reviewRef=useRef(null),statusRef=useRef(null),searchLock=useRef(false),reviewRequested=useRef(false);
+ useEffect(()=>{if(candidate&&reviewRequested.current)reviewRef.current?.scrollIntoView({block:'start',behavior:'smooth'});},[candidate]);
  let prompt='',id='';try{identity(security);prompt=researchPrompt(security,asOf);id=cacheKey(security,asOf);}catch{}
  const applied=report.webResearch;
  const hasAdvanced=report.marketSupplement?.input&&(report.marketSupplement.input.history||report.marketSupplement.input.peers?.length||report.marketSupplement.input.analyst||report.marketSupplement.input.business||report.marketSupplement.input.fcff);
  const cached=id&&cache.current.get(id);
  const current=asOf===today();
  function resetReview(){setRights(false);setQuoteReviewed(false);setBasis(false);setForwardReviewed(false);setReplace(false);setCacheConsent(false);}
- function stage(value,origin){const normalized=normalizeResearch(value,security,asOf);setError(false);setCandidate(normalized);setMode(origin);resetReview();setNotice('Research candidate ready. Review the source pages before applying.');}
+ function stage(value,origin){const normalized=normalizeResearch(value,security,asOf);reviewRequested.current=true;setError(false);setCandidate(normalized);setMode(origin);resetReview();setNotice('Research candidate ready. Review the source pages before applying.');}
  async function copy(){
   setError(false);try{await navigator.clipboard.writeText(prompt);setNotice('Prompt copied. Paste it into a web-enabled chat and copy its JSON response back here.');}catch{promptRef.current?.focus();promptRef.current?.select();setNotice('Select and copy the prompt manually.');}
  }

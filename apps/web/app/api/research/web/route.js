@@ -1,7 +1,7 @@
 import {authorizeProviderRequest,AuthorizationError} from '../../../../lib/provider-auth.mjs';
 import {validKey,validModel,ProviderError,publicError} from '@equitylens/ai-engine';
 import {webResearchOpenAI} from '@equitylens/ai-engine/web-research';
-import {identity,researchPrompt,normalizeResearch,sourceURL} from '@equitylens/research-engine/hybrid';
+import {identity,researchPrompt,normalizeResearchPartial,sourceURL} from '@equitylens/research-engine/hybrid';
 export const runtime='nodejs';
 export const maxDuration=60;
 const reply=(b,status=200)=>Response.json(b,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -17,9 +17,9 @@ export async function POST(req){
   await authorizeProviderRequest(auth);
   const result=await webResearchOpenAI(input.apiKey,input.model,researchPrompt(s,now));
   const allowed=new Set();for(const u of result.urls){try{allowed.add(sourceURL(u));}catch{}}
-  const candidate=normalizeResearch(result.raw,s,now,{allowedUrls:allowed});
+  const {candidate,warnings}=normalizeResearchPartial(result.raw,s,now,{allowedUrls:allowed});
   if(JSON.stringify(candidate).includes(input.apiKey))throw new ProviderError(422);
-  return reply({candidate,mode:'openai_web_search',warning:'Provider source links matched; factual accuracy and data rights are not independently verified. Review each source. Search and token charges may apply.'});
+  return reply({candidate,warnings,mode:'openai_web_search',warning:'Provider source links matched; factual accuracy and data rights are not independently verified. Review each source. Search and token charges may apply.'});
  }catch(e){
   if(e instanceof AuthorizationError)return reply({error:e.message,code:e.code},e.status);
   if(e instanceof ProviderError)return reply({error:publicError(e)+' A search attempt may have incurred charges.'},[400,401,402,403,404,422,429].includes(e.status)?e.status:502);

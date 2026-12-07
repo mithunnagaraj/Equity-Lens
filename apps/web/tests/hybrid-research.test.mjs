@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {normalizeAnnual} from '@equitylens/financial-data/sec';
 import {buildReport,defaultAssumptions,interpretationPrompt} from '@equitylens/research-engine/single';
 import {buildProjection} from '@equitylens/research-engine/projection';
-import {normalizeResearch,researchPrompt,sourceURL,applyResearch,cacheKey,dateAt} from '@equitylens/research-engine/hybrid';
+import {normalizeResearch,normalizeResearchPartial,provisionalProjection,researchPrompt,sourceURL,applyResearch,cacheKey,dateAt} from '@equitylens/research-engine/hybrid';
 import {security,submissions,companyFacts,now} from './fixtures/annual.mjs';
 const report=()=>buildReport(normalizeAnnual(security,submissions,companyFacts,now),defaultAssumptions);
 const date='2026-12-06',quoteDate='2026-12-04',url='https://example.com/quote',other='https://example.com/earnings';
@@ -43,4 +43,14 @@ test('import accepts a single complete JSON fence and normalizes exchange capita
  assert.throws(()=>normalizeResearch({...c,asOf:'2026-12-05'},security,date),/UTC date/);
  assert.throws(()=>normalizeResearch({...c,observations:[{...c.observations[0],asOf:'2023-01-01'}]},security,date),/Observation 1/);
  assert.throws(()=>normalizeResearch({...c,forward:[{...c.forward[0],targetDate:'2027-12-05'}]},security,date),/Forward row 1/);
+});
+
+test('automated partial research retains valid source-linked rows but never repairs identity or fabricates inputs',()=>{
+ const c=candidate(),allowedUrls=new Set([url,other]);c.observations.push({category:'risk',kind:'fact',text:'Unsupported synthetic observation',asOf:date,url:'https://unmatched.example/page'});c.forward.push({...c.forward[0],months:36,targetDate:'2029-12-04',url:'https://unmatched.example/estimate'});
+ const p=normalizeResearchPartial(c,security,date,{allowedUrls});assert.equal(p.candidate.quote.price,30);assert.equal(p.candidate.observations.length,1);assert.equal(p.candidate.forward.length,1);assert.equal(p.warnings.length,2);
+ assert.throws(()=>normalizeResearchPartial({...c,symbol:'WRONG'},security,date,{allowedUrls}));
+});
+test('provisional calculation displays available horizon arithmetic without asserting rights, share basis or returns',()=>{
+ const r=report(),p=provisionalProjection(r,candidate());assert.equal(p.method,'unreviewed_web_scenarios');assert.equal(p.referencePrice,30);assert.equal(p.rows[2].scenarios[1].price,40);assert.equal(p.rows[2].scenarios[1].priceChange,null);assert.equal(p.rows[2].scenarios[1].annualizedPriceChange,null);assert.equal(p.rows.filter(x=>x.status==='calculated').length,1);assert.equal(r.marketSupplement,undefined);
+ r.packet.security.sic='6021';assert.ok(provisionalProjection(r,candidate()).rows.every(x=>x.status==='unavailable'));
 });
