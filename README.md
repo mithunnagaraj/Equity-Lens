@@ -78,3 +78,7 @@ See the [Phase 4 implementation plan](docs/PHASE_4_PLAN.md) for the proposed das
 ### Expanded Phase 2 market context
 
 After generating a company report, use the private manual quote or authorized JSON import. See [market context and FCFF guide](docs/PHASE_2_MARKET_CONTEXT.md), including the opt-in live acceptance script. No automated market-data license or feed has been purchased.
+
+### Investor-first research
+
+Dashboard > Stock research opens the simplified company report. The five-horizon price scenario engine accepts an authorized dated quote and opt-in historical EPS sensitivity or sourced forward EPS/P/E assumptions. These are conditional illustrations, not automatic forecasts. Details and original evidence remain expandable and exportable. See [investor report specification](docs/INVESTOR_REPORT_SPEC.md).

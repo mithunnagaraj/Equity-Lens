@@ -154,7 +154,13 @@ See [Phase 2 implementation and acceptance guide](PHASE_2_RESEARCH.md) and [exte
 
 ### Investor-first report refinement (Phase 2 and 3)
 
-See [Investor-first research report](INVESTOR_REPORT_SPEC.md). User feedback requires a concise investment thesis, 3-month, 6-month, 1-year, 3-year and 5-year conditional price scenarios, plain-language analyst-style sections and expandable calculations. AAPL screenshot confirms one live SEC report generated; other issuer, provider, market-data and forecast acceptance remains open. Treat the new specification as a planned refinement, not a completed feature.
+See [Investor-first research report](INVESTOR_REPORT_SPEC.md). User feedback requires a concise investment thesis, 3-month, 6-month, 1-year, 3-year and 5-year conditional price scenarios, plain-language analyst-style sections and expandable calculations. AAPL screenshot confirms one live SEC report generated; other issuer, provider, market-data and forecast acceptance remains open. First implementation adds Dashboard / Stock research / Settings navigation, simplified intake, expandable details and deterministic five-horizon conditional price scenarios from a dated imported quote plus either opt-in historical sensitivity or explicitly sourced forward EPS/exit P/E inputs. Missing and unsupported data produce unavailable rows, not invented forecasts. Full independent market/forecast data, richer analyst evidence, automatic assumption proposals, browser acceptance and session persistence remain open.
+
+- [x] Investor-first dashboard navigation and progressive-disclosure research report.
+- [x] Five-horizon conditional price scenario engine, with historical sensitivity and sourced forward-input methods; methodology/export included. Automated QA result tracked separately.
+- [ ] Approved automatic market, forward estimate and analyst evidence sources, professional horizon-specific forecasts and broader analyst coverage.
+- [ ] Verified AI-assisted assumption proposal/validation and multi-provider interpretation of the same forecast evidence, with explicit consent for private imported data.
+- [ ] Browser/mobile usability and live acceptance; persistent authentication/preferences and optional credential vault configuration remain outstanding.
 
 ### Phase 3 — multi-AI comparison
 
