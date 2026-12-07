@@ -1,4 +1,5 @@
 // Deterministic cash-flow proxy valuation. The AI cannot overwrite these results.
+import {analystMetrics} from './analyst.mjs';
 const validNumber=x=>typeof x==='number'&&Number.isFinite(x);
 const safe=x=>validNumber(x)&&Math.abs(x)<=1e18?x:null;
 const get=(s,k)=>s?.fields?.[k]?.value??null;
@@ -42,6 +43,7 @@ export function buildReport(packet,input){
  {id:'M7',label:'Liabilities / assets',value:ratio(get(latest,'liabilities'),get(latest,'assets')),unit:'ratio',evidence:[latest.source.id]},
  {id:'M8',label:'Diluted EPS',value:get(latest,'dilutedEPS'),unit:'USD/share',evidence:[latest.source.id]}
  ];
+ metrics.push(...analystMetrics(packet));
  const reasons=[];
  const sic=packet.security.sic;
  if(!sic||!/^[0-9]{4}$/.test(sic))reasons.push('Industry classification unavailable.');
@@ -59,7 +61,7 @@ export function buildReport(packet,input){
 }
 const sectionNames=['summary','strengths','risks','reassessment'];
 export function interpretationPrompt(report){
- const evidence=report.metrics.filter(m=>m.value!==null).map(m=>({id:m.id,label:m.label,value:m.value,unit:m.unit,evidence:m.evidence}));
+ const evidence=report.metrics.filter(m=>m.value!==null).map(m=>({id:m.id,label:m.label,value:m.value,unit:m.unit,evidence:m.evidence,...(m.periodEnd?{periodEnd:m.periodEnd}:{})}));
  if(!evidence.length)throw Error('No usable evidence for interpretation.');
  // Deliberately omit external prose and user instructions; only normalized numeric metrics and scenario values.
  return JSON.stringify({metrics:evidence,valuation:report.valuation.scenarios.map(s=>({name:s.name,presentValue:s.presentValue})),valuationAvailable:report.valuation.reasons.length===0});

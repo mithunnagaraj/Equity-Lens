@@ -1,4 +1,5 @@
-// Server-side SEC EDGAR annual fundamentals. No market quote API is implied.
+// Server-side SEC EDGAR financial fundamentals. No market quote API is implied.
+import {normalizeQuarter} from './quarter.mjs';
 const directoryUrl='https://www.sec.gov/files/company_tickers_exchange.json';
 const cache=new Map(),inflight=new Map();
 let nextSlot=0,queued=0;
@@ -33,6 +34,8 @@ export function annualFilings(submissions,asOf){
 }
 const mapping={
  revenue:{tags:['RevenueFromContractWithCustomerExcludingAssessedTax','Revenues','SalesRevenueNet'],unit:'USD',duration:true},
+ grossProfit:{tags:['GrossProfit'],unit:'USD',duration:true},
+ dilutedWeightedShares:{tags:['WeightedAverageNumberOfDilutedSharesOutstanding'],unit:'shares',duration:true,nonnegative:true},
  operatingIncome:{tags:['OperatingIncomeLoss'],unit:'USD',duration:true},
  netIncome:{tags:['NetIncomeLoss'],unit:'USD',duration:true},
  operatingCashFlow:{tags:['NetCashProvidedByUsedInOperatingActivities'],unit:'USD',duration:true},
@@ -76,10 +79,11 @@ export function normalizeAnnual(security,submissions,companyFacts,now=new Date()
  .filter(f=>['10-K','10-K/A','10-Q','10-Q/A','8-K','8-K/A'].includes(f.form)&&accession(f.accession)&&day(f.filed)&&f.filed<=asOf)
  .sort((a,b)=>b.filed.localeCompare(a.filed)||b.accession.localeCompare(a.accession)).slice(0,8)
  .map(f=>({form:f.form,filed:f.filed,periodEnd:day(f.periodEnd)?f.periodEnd:null,url:'https://www.sec.gov/Archives/edgar/data/'+Number(security.cik)+'/'+f.accession.replaceAll('-','')+'/'+f.accession+'-index.htm'}));
- const limitations=['Annual 10-K facts only; no live price, quarterly updates, analyst consensus, technical indicators, news, or peer data.','Standard US GAAP tags only; issuer-specific custom tags, segment data and unresolved ambiguities are omitted.','Facts are tied to the original annual filing; later restatements may not be reflected.'];
+ const quarterly=normalizeQuarter(security,submissions,facts,now,statements[0].periodEnd);
+ const limitations=['Annual 10-K and eligible latest 10-Q three-month facts; no automatic live price, analyst consensus, technical indicators, news, or peer data.','Standard US GAAP tags only; issuer-specific custom tags, segment data and unresolved ambiguities are omitted.','Facts are tied to the original annual filing; later restatements may not be reflected.'];
  if(statements.some(s=>s.amended))limitations.push('An annual amendment was detected; valuation is disabled until the latest amended period is reconciled.');
  if((now-Date.parse(statements[0].periodEnd))/86400000>450)limitations.push('Latest annual period is older than 450 days.');
- return {security:{...security,name:text(submissions.name)||security.name,sic:/^\d{4}$/.test(sic)?sic:null,industry:text(submissions.sicDescription)},retrievedAt,statements,prices:[],recentFilings,sources:statements.map(s=>s.source),limitations};
+ return {security:{...security,name:text(submissions.name)||security.name,sic:/^\d{4}$/.test(sic)?sic:null,industry:text(submissions.sicDescription)},retrievedAt,statements,prices:[],recentFilings,quarterly,sources:[...statements.map(s=>s.source),...(quarterly.source?[quarterly.source]:[])],limitations};
 }
 async function boundedJson(response,maxBytes){
  if(!response.body)throw new DataError('Empty SEC response.',502);

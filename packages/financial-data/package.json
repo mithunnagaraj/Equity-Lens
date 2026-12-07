@@ -13,6 +13,10 @@
     "./sec": {
       "types": "./src/sec.d.mts",
       "import": "./src/sec.mjs"
+    },
+    "./quote": {
+      "types": "./src/quote.d.mts",
+      "import": "./src/quote.mjs"
     }
   }
 }
