@@ -4,11 +4,12 @@ import {researchPrompt,normalizeResearch,applyResearch,cacheKey,identity} from '
 const money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(x);
 const labels={business:'Business model',competition:'Competition and moat',management:'Management and capital allocation',earnings:'Earnings outlook',analyst_consensus:'Analyst consensus',institutional:'Institutional / insider activity',technical:'Technical trends',macro:'Macro and regulation',catalyst:'Catalysts',risk:'Risks'};
 const today=()=>new Date().toISOString().slice(0,10);
-export default function HybridResearch({report,request,cache,onApply,automaticResearch=null}){
+export default function HybridResearch({report,request,cache,onApply,automaticResearch=null,connection,openSettings}){
  const security=report.packet.security,asOf=report.generatedAt.slice(0,10);
  const [candidate,setCandidate]=useState(()=>automaticResearch?.candidate??null),[mode,setMode]=useState(()=>automaticResearch?.candidate?(automaticResearch.mode??'openai_web_search'):null),[raw,setRaw]=useState(''),[notice,setNotice]=useState(()=>automaticResearch?.error??(automaticResearch?.candidate?'Automatic research retrieved. Review the source links below.':'')),[error,setError]=useState(()=>!!automaticResearch?.error),[busy,setBusy]=useState(false),[model,setModel]=useState(''),[consent,setConsent]=useState(false),[rights,setRights]=useState(false),[quoteReviewed,setQuoteReviewed]=useState(false),[basis,setBasis]=useState(false),[forwardReviewed,setForwardReviewed]=useState(false),[replace,setReplace]=useState(false),[cacheConsent,setCacheConsent]=useState(false);
  const key=useRef(null),promptRef=useRef(null),reviewRef=useRef(null),statusRef=useRef(null),searchLock=useRef(false),reviewRequested=useRef(false);
  useEffect(()=>{if(candidate&&reviewRequested.current)reviewRef.current?.scrollIntoView({block:'start',behavior:'smooth'});},[candidate]);
+ useEffect(()=>{if(connection?.model)setModel(connection.model);},[connection]);
  let prompt='',id='';try{identity(security);prompt=researchPrompt(security,asOf);id=cacheKey(security,asOf);}catch{}
  const applied=report.webResearch;
  const hasAdvanced=report.marketSupplement?.input&&(report.marketSupplement.input.history||report.marketSupplement.input.peers?.length||report.marketSupplement.input.analyst||report.marketSupplement.input.business||report.marketSupplement.input.fcff);
@@ -22,10 +23,10 @@ export default function HybridResearch({report,request,cache,onApply,automaticRe
  function paste(){setCandidate(null);setMode(null);resetReview();setError(false);try{stage(raw.trim(),'external_chat');setRaw('');}catch(e){setError(true);setNotice(e.message||'Invalid research JSON.');}}
  async function search(){
   if(busy||searchLock.current||!consent||!current)return;
-  const apiKey=key.current?.value.trim();if(key.current)key.current.value='';
-  if(!apiKey||!model.trim()){setError(true);setNotice('Enter an OpenAI API key and a web-search-capable Responses API model ID.');return;}
+  const useSaved=!!connection,apiKey=useSaved?undefined:key.current?.value.trim();if(key.current)key.current.value='';
+  if(!useSaved&&!apiKey||!model.trim()){setError(true);setNotice('Enter an OpenAI API key and a web-search-capable Responses API model ID.');return;}
   searchLock.current=true;setBusy(true);setError(false);setNotice('');setCandidate(null);resetReview();
-  try{const d=await request('/api/research/web',{...identity(security),asOf,model:model.trim(),apiKey,consent:true});stage(d.candidate,'openai_web_search');}catch(e){setError(true);setNotice(e.message||'Search unavailable; try the manual prompt.');}finally{searchLock.current=false;setConsent(false);setBusy(false);}
+  try{const d=await request('/api/research/web',{...identity(security),asOf,model:model.trim(),...(useSaved?{useSaved:true}:{apiKey}),consent:true});stage(d.candidate,'openai_web_search');}catch(e){setError(true);setNotice(e.message||'Search unavailable; try the manual prompt.');}finally{searchLock.current=false;setConsent(false);setBusy(false);}
  }
  function accept(){
   setError(false);setNotice('');
@@ -49,7 +50,8 @@ export default function HybridResearch({report,request,cache,onApply,automaticRe
  <button type="button" disabled={!raw.trim()||busy||!current} onClick={paste}>Review imported research</button>
  {notice&&<p ref={statusRef} className={error?'hybrid-error':'hybrid-status'} role={error?'alert':'status'}>{notice}</p>}
  <details className="research-detail"><summary>Option B — Search inside EquityLens (optional paid API usage)</summary><p>Uses one request-only OpenAI API key and one Responses API request with up to three hosted search tool calls and 3,000 output tokens. Search and token fees may apply; ChatGPT subscriptions do not cover API usage. No automatic retry. One EquityLens daily allowance is consumed. Use a model with web search support.</p>
- <label>OpenAI Responses model ID<input value={model} maxLength={160} onChange={e=>setModel(e.target.value)} placeholder="Enter a web-search-capable model ID" disabled={busy}/></label><label>Request-only OpenAI API key<input type="password" autoComplete="off" spellCheck={false} ref={key} maxLength={512} disabled={busy}/></label>
+ {connection?<><p>Using saved OpenAI key ending {connection.credential.last_four}.</p><label>OpenAI model<select value={model} onChange={e=>{setModel(e.target.value);setConsent(false);}} disabled={busy}><option value="">Choose a model</option>{connection.models.map(m=><option key={m}>{m}</option>)}</select></label><button type="button" className="secondary" onClick={openSettings}>Manage AI connections</button></>:<><label>OpenAI Responses model ID<input value={model} maxLength={160} onChange={e=>setModel(e.target.value)} placeholder="Enter a web-search-capable model ID" disabled={busy}/></label><label>Request-only OpenAI API key<input type="password" autoComplete="off" spellCheck={false} ref={key} maxLength={512} disabled={busy}/></label>
+ </>}
  <label className="check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/>Authorize the search and potential provider charges; only issuer identity and research date are sent, not portfolio or imported data.</label>
  <button type="button" disabled={!consent||!model.trim()||busy||!current} onClick={search}>{busy?'Searching sources…':'Run web research'}</button></details>
  {cached&&current&&<div><button type="button" className="secondary" disabled={busy} onClick={()=>stage(cached.candidate,cached.mode)}>Reuse today's session research (no API call)</button><button type="button" className="text" onClick={()=>{cache.current.delete(id);setNotice('Cached candidate removed. Applied report is unchanged.');}}>Clear cached candidate</button></div>}

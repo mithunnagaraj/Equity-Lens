@@ -1,3 +1,4 @@
+import {resolveSavedKey} from '../../../../lib/saved-key.mjs';
 import {authorizeProviderRequest,AuthorizationError} from '../../../../lib/provider-auth.mjs';
 import {validKey,validModel,ProviderError,publicError} from '@equitylens/ai-engine';
 import {webResearchOpenAI} from '@equitylens/ai-engine/web-research';
@@ -12,13 +13,15 @@ export async function POST(req){
  if(req.headers.get('origin')!==new URL(req.url).origin||req.headers.get('sec-fetch-site')==='cross-site')return reply({error:'Cross-origin request denied.'},403);
  if(req.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return reply({error:'JSON required.'},415);
  let input,s;const now=new Date().toISOString().slice(0,10);
- try{input=await body(req);s=identity(input);if(input.asOf!==now||input.consent!==true||!validKey(input.apiKey)||!validModel(input.model))throw Error();}catch{return reply({error:'Choose a valid OpenAI model, request-only key, current report date and explicit billing consent.'},400);}
+ try{input=await body(req);s=identity(input);if(input.asOf!==now||input.consent!==true||(input.useSaved===true?input.apiKey!==undefined:!validKey(input.apiKey))||!validModel(input.model))throw Error();}catch{return reply({error:'Choose a valid OpenAI model, one key source, current report date and explicit billing consent.'},400);}
  try{
-  await authorizeProviderRequest(auth);
-  const result=await webResearchOpenAI(input.apiKey,input.model,researchPrompt(s,now));
+  const user=await authorizeProviderRequest(auth);
+  let key=input.apiKey;
+  if(input.useSaved===true){try{key=await resolveSavedKey(user.id,'openai');}catch{return reply({error:'Saved OpenAI key unavailable. Open Settings to connect or replace your key.',code:'SAVED_KEY_UNAVAILABLE'},422);}}
+  const result=await webResearchOpenAI(key,input.model,researchPrompt(s,now));
   const allowed=new Set();for(const u of result.urls){try{allowed.add(sourceURL(u));}catch{}}
   const {candidate,warnings}=normalizeResearchPartial(result.raw,s,now,{allowedUrls:allowed});
-  if(JSON.stringify(candidate).includes(input.apiKey))throw new ProviderError(422);
+  if(JSON.stringify(candidate).includes(key))throw new ProviderError(422);
   const linked=[candidate.quote?.url,...candidate.observations.map(o=>o.url),...candidate.forward.map(f=>f.url)].filter(Boolean);
   const sourceCount=new Set(linked).size;
   const yahooReferenced=linked.some(u=>{const host=new URL(u).hostname;return host==='finance.yahoo.com'||host.endsWith('.finance.yahoo.com');});

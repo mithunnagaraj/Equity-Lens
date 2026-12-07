@@ -10,3 +10,5 @@
 .hybrid-research textarea{display:block;width:100%;max-width:100%;border:1px solid #40515f;background:#0a131c;color:#fff;border-radius:6px;padding:12px;font:13px/1.5 system-ui,sans-serif;resize:vertical}.hybrid-review{border:1px solid #344955;padding:12px;border-radius:9px;margin-top:16px}.hybrid-review label,.hybrid-research label{margin:10px 0}.hybrid-observation{border-bottom:1px solid #344955;padding:8px 0}.hybrid-observation p{margin:5px 0}.hybrid-research button{margin:5px 5px 5px 0}.hybrid-research a{overflow-wrap:anywhere}
 
 .hybrid-error,.hybrid-status{padding:10px 12px;border:1px solid #40515f;border-radius:8px;overflow-wrap:anywhere;font-size:14px}.hybrid-error{border-color:#a65a5a;color:#ffd0d0;background:#321d23}.hybrid-status{color:#d3ebdf;background:#162b25}.hybrid-review{scroll-margin-top:85px}
+
+.connection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.connection-grid button{text-align:left;white-space:normal}.connection-grid small{display:block;font-size:11px}.connection-grid .nav-active{background:#9eecc7;color:#07170f}
