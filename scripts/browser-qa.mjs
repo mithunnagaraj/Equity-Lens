@@ -1,0 +1,44 @@
+// Real isolated Supabase auth and database; real mobile Chromium UI; research responses are explicit fixtures.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
+import {createClient} from '@supabase/supabase-js';
+import {normalizeAnnual} from '@equitylens/financial-data/sec';
+import {buildReport,defaultAssumptions} from '@equitylens/research-engine/single';
+import {dateAt} from '@equitylens/research-engine/hybrid';
+import {security,submissions,companyFacts,now} from '../apps/web/tests/fixtures/annual.mjs';
+const url=new URL(process.env.EQUITYLENS_TEST_SUPABASE_URL||'http://invalid.invalid');
+if(process.env.EQUITYLENS_ISOLATED_TEST!=='yes'||!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||url.protocol!=='http:')throw Error('Isolated browser QA only.');
+const pub=process.env.EQUITYLENS_TEST_PUBLISHABLE_KEY,service=process.env.EQUITYLENS_TEST_SERVICE_ROLE_KEY;
+if(!pub||!service||!process.env.QA_PLAYWRIGHT_DIR)throw Error('Local QA config missing.');
+const {chromium}=await import(pathToFileURL(join(process.env.QA_PLAYWRIGHT_DIR,'node_modules/playwright/index.mjs')).href);
+const admin=createClient(url.origin,service,{auth:{persistSession:false,autoRefreshToken:false}});
+const email='browser-'+randomUUID()+'@example.com',password='Qa-'+randomBytes(18).toString('hex');
+let id,browser,server,phase='create isolated user';
+try{
+ const u=await admin.auth.admin.createUser({email,password,email_confirm:true});assert.ok(!u.error&&u.data.user?.id);id=u.data.user.id;
+ phase='start local Next server';
+ server=spawn('npm',['run','dev','--','--hostname','127.0.0.1'],{env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:url.origin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:pub},stdio:'ignore',detached:true});
+ const site='http://127.0.0.1:3000';
+ let ready=false;for(let i=0;i<60;i++){try{const r=await fetch(site,{signal:AbortSignal.timeout(3000)});if(r.ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,1000));}assert.ok(ready);
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(20000);
+ phase='mobile sign-in and trusted-device restore';
+ await page.goto(site);await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByLabel('Keep me signed in on this trusted device').check();await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('button',{name:'Dashboard',exact:true}).waitFor();
+ await page.reload();await page.getByRole('button',{name:'Dashboard',exact:true}).waitFor();
+ phase='portfolio persistence and research launch';
+ await page.getByRole('button',{name:'Portfolios',exact:true}).click();await page.getByText('Add portfolio or watchlist item',{exact:true}).click();await page.getByLabel('Ticker',{exact:true}).fill('TEST');await page.getByRole('button',{name:'Save item',exact:true}).click();await page.getByText('Saved to your private workspace.').waitFor();
+ await page.reload();await page.getByRole('button',{name:'Portfolios',exact:true}).click();await page.getByRole('button',{name:'Research TEST',exact:true}).click();assert.equal(await page.getByLabel('Ticker',{exact:true}).inputValue(),'TEST');
+ phase='render research and import validation';
+ const report=buildReport(normalizeAnnual(security,submissions,companyFacts,now),defaultAssumptions);report.generatedAt=new Date().toISOString();report.packet.retrievedAt=report.generatedAt;
+ const asOf=report.generatedAt.slice(0,10);
+ await page.route('**/api/research',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({report})}));
+ await page.getByRole('button',{name:'Analyze stock',exact:true}).click();await page.getByRole('heading',{name:'Fixture Corp (TEST)',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Get daily source-linked research'}).click();await page.getByLabel('Paste the research JSON').fill('{invalid');await page.getByRole('button',{name:'Review imported research'}).click();await page.getByRole('alert').filter({hasText:'Invalid JSON'}).waitFor();
+ const candidate={version:1,symbol:'TEST',exchange:'Nasdaq',currency:'USD',asOf,quote:{price:30,asOf,url:'https://example.com/quote'},observations:[],forward:[{months:12,targetDate:dateAt(asOf,12),asOf,url:'https://example.com/assumptions',rationale:'Synthetic QA only',scenarios:[{name:'bear',eps:1,pe:15},{name:'base',eps:2,pe:20},{name:'bull',eps:3,pe:25}]}]};
+ await page.getByLabel('Paste the research JSON').fill(JSON.stringify(candidate));await page.getByRole('button',{name:'Review imported research'}).click();await page.getByRole('heading',{name:'Review research before applying'}).waitFor();
+ await page.getByLabel('I reviewed the linked observations').check();await page.getByLabel('Use the closing price').check();await page.getByLabel('I verified the price and annual/forward EPS').check();await page.getByLabel('I reviewed the forward EPS').check();await page.getByRole('button',{name:'Apply reviewed research'}).click();await page.getByText('Reviewed assumptions applied.',{exact:false}).first().waitFor();assert.ok(await page.getByText('$40.00',{exact:true}).count()>0);
+ phase='sign-out clears restored login';await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('heading',{name:'Welcome back'}).waitFor();await page.reload();await page.getByRole('heading',{name:'Welcome back'}).waitFor();assert.equal(await page.getByRole('button',{name:'Dashboard',exact:true}).count(),0);
+ console.log('PASS: mobile Chromium sign-in, trusted-device reload, private portfolio persistence, research launch, visible malformed JSON error, imported scenario calculation, sign-out. Research provider and financial responses were synthetic; auth/database were real isolated services.');
+}catch(e){console.error('FAIL: browser QA phase '+phase+' ('+e.name+'); no page content or credentials logged.');process.exitCode=1;}finally{if(browser)await browser.close();if(server?.pid)try{process.kill(-server.pid,'SIGTERM');}catch{}if(id){const r=await admin.auth.admin.deleteUser(id);if(r.error)process.exitCode=1;}}

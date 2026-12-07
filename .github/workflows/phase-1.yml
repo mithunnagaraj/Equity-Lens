@@ -65,6 +65,12 @@ jobs:
           export EQUITYLENS_TEST_PUBLISHABLE_KEY="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
           export EQUITYLENS_TEST_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
           npm run test:isolated
+          qa_dir="$(mktemp -d)"
+          trap 'rm -f "$envfile"; rm -rf "$qa_dir"' EXIT
+          npm install --prefix "$qa_dir" --no-save --package-lock=false --ignore-scripts playwright@1.58.2
+          "$qa_dir/node_modules/.bin/playwright" install chromium --with-deps
+          export QA_PLAYWRIGHT_DIR="$qa_dir"
+          node scripts/browser-qa.mjs
       - name: Stop disposable local containers
         if: always()
         run: supabase stop --no-backup
