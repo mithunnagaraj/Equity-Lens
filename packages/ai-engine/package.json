@@ -17,6 +17,10 @@
     "./research": {
       "types": "./src/research.d.mts",
       "import": "./src/research.mjs"
+    },
+    "./web-research": {
+      "types": "./src/web-research.d.mts",
+      "import": "./src/web-research.mjs"
     }
   }
 }

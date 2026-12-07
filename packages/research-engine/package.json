@@ -27,6 +27,10 @@
     "./projection": {
       "types": "./src/projection.d.mts",
       "import": "./src/projection.mjs"
+    },
+    "./hybrid": {
+      "types": "./src/hybrid.d.mts",
+      "import": "./src/hybrid.mjs"
     }
   }
 }
