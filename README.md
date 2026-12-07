@@ -82,3 +82,7 @@ After generating a company report, use the private manual quote or authorized JS
 ### Investor-first research
 
 Dashboard > Stock research opens the simplified company report. The five-horizon price scenario engine accepts an authorized dated quote and opt-in historical EPS sensitivity or sourced forward EPS/P/E assumptions. These are conditional illustrations, not automatic forecasts. Details and original evidence remain expandable and exportable. See [investor report specification](docs/INVESTOR_REPORT_SPEC.md).
+
+### Private daily web research
+
+Generate a company report and expand Daily web research. Copy the ticker-specific prompt into a web-enabled ChatGPT conversation and paste its JSON back (no EquityLens AI call), or optionally use a request-only OpenAI key and compatible Responses model with billing consent. Review the linked sources, quote, split/share basis and assumptions before applying. Reuse a candidate within the same signed-in session and UTC date only if permitted. See [investor report specification](docs/INVESTOR_REPORT_SPEC.md). No new market-data subscription or unattended search is required.

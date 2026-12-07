@@ -162,7 +162,8 @@ See [Investor-first research report](INVESTOR_REPORT_SPEC.md). User feedback req
 - [x] Implement optional licensed quote connector with explicit approval gate, authorization, date/identity validation and private browser workflow (disabled by default; no vendor subscription).
 - [ ] Approve and activate licensed market-data feed after contractual rights, listing mappings and shared budget controls are verified; live quotes and forward estimate feeds not yet available.
 - [ ] Broader analyst narrative, segment/competitive/management/ownership/news data, professional horizon-specific forecasts and sector methods.
-- [ ] Verified AI-assisted assumption proposal/validation and multi-provider interpretation of the same forecast evidence, with explicit consent for private imported data.
+- [x] Private hybrid web research: copy/paste external ChatGPT research, optional consented OpenAI Responses web search, strict source-linked candidate schema, user review before applying quote/forward assumptions, private opt-in same-session same-day reuse.
+- [ ] Live web-search model compatibility, independent source fact verification, durable private caching and daily watchlist workflow, other provider search adapters, and comparison of forecast assumptions with consistent evidence; no unattended billable AI.
 - [ ] Browser/mobile usability and live acceptance; persistent authentication/preferences and optional credential vault configuration remain outstanding.
 
 ### Phase 3 — multi-AI comparison
