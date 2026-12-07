@@ -23,6 +23,10 @@
     "./market": {
       "types": "./src/market.d.mts",
       "import": "./src/market.mjs"
+    },
+    "./projection": {
+      "types": "./src/projection.d.mts",
+      "import": "./src/projection.mjs"
     }
   }
 }
