@@ -114,7 +114,7 @@ This is research and educational tooling, not personalized fiduciary advice. Do 
 | 1. Platform foundation | Authentication, profiles, database/RLS, local setup, provider adapter foundation, secure BYOK, testing | Working per developer confirmation; isolated CI passed; remaining release gates tracked | Local clean build, verified signup/login/recovery, reliable email, isolation tests, live provider tests, versioned migrations, secure credential handling |
 | 2. Single-AI research | Financial data engine, deterministic metrics and valuation, interactive research intake, standardized report | Expanded SEC research, manual sourced market context and normalized-input FCFF; live/vendor acceptance pending | One company research report with verified data, citations, reproducible calculations, error handling and export |
 | 3. Multi-AI research | Provider/model selection, shared evidence packet, parallel independent analysis, comparison and synthesis | Initial multi-provider comparison implemented; automated build and regression tests passed; live acceptance pending | At least two selected providers analyze identical inputs; differences and unsupported claims identified; per-run cost/timeout controls |
-| 4. Portfolio and watchlists | Holdings, watchlist, comparison, exposure and monitoring, thesis reassessment | Detailed implementation plan prepared; not started | User-owned data isolated; accurate portfolio calculations; monitoring opt-in and source timestamps |
+| 4. Portfolio and watchlists | Holdings, watchlist, comparison, exposure and monitoring, thesis reassessment | Initial private snapshot workspace implemented; isolated and hosted migration acceptance pending | User-owned data isolated; accurate portfolio calculations; monitoring opt-in and source timestamps |
 | 5. Production and growth | Reliability, performance, security review, public onboarding, deployment pipeline, skill distribution, observability | Not started | Approved release gates, operational runbook, rollback, privacy/retention, licensed data, usage limits and cost controls |
 
 ### Phase 1 — immediate backlog
@@ -180,10 +180,10 @@ See [Phase 3 implementation guide](PHASE_3_COMPARISON.md). Model alignment is no
 
 ### Phase 4 — portfolio intelligence (planned)
 
-See [Phase 4 detailed implementation plan](PHASE_4_PLAN.md). Proposed first increment uses user-owned portfolio/watchlist CRUD and explicitly dated manual quote/FX snapshots. Automated market data, ETF look-through, historical risk and background monitoring are gated on licensing, coverage, consent and budget. No implementation has started.
+See [Phase 4 detailed implementation plan](PHASE_4_PLAN.md). Proposed first increment uses user-owned portfolio/watchlist CRUD and explicitly dated manual quote/FX snapshots. Automated market data, ETF look-through, historical risk and background monitoring are gated on licensing, coverage, consent and budget. Initial snapshot workspace added: named holding/watch groups, private owner-scoped rows, manual price/cost, per-currency totals, coverage, concentration, sector/ETF buckets, stress, thesis review and on-demand thresholds. Separate FX conversion, persistent report history, multiple security comparison and monitoring event history remain outstanding.
 
-- [ ] 4.1 Tenant-isolated portfolio and watchlist persistence.
-- [ ] 4.2 Dashboard and currency-aware deterministic calculations with source coverage.
+- [x] 4.1 Initial tenant-isolated portfolio/watchlist persistence code and migration; acceptance pending.
+- [x] 4.2 Initial manual snapshot dashboard with decimal arithmetic and separate CAD/USD totals; historical FX conversion and full base-currency portfolio rollup remain open.
 - [ ] 4.3 Multi-security comparison and portfolio exposure/stress analysis.
 - [ ] 4.4 Saved research and investment thesis tracking.
 - [ ] 4.5 On-demand monitoring, rule evaluation and in-app alerts.

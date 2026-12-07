@@ -80,6 +80,14 @@ try{
  check(!own.error&&own.data.length===1,'Own profile write failed.');
  const secret=await a.c.from('provider_credentials').select('provider');check(!!secret.error,'Client credential access was granted.');
  const session=await a.c.rpc('check_byok_session');check(!session.error&&session.data===true,'Verified session rejected.');
+ phase='portfolio and watchlist RLS';
+ const sample={slot:1,kind:'watch',list_name:'QA list',symbol:'TEST',exchange:'NASDAQ',currency:'USD',asset_type:'equity'};
+ check(!(await a.c.from('workspace_items').insert(sample).select('slot').single()).error,'Own workspace insert failed.');
+ check(!(await b.c.from('workspace_items').insert({...sample,symbol:'OTHER'}).select('slot').single()).error,'Second account workspace insert failed.');
+ const ownItems=await a.c.from('workspace_items').select('symbol,user_id');check(!ownItems.error&&ownItems.data.length===1&&ownItems.data[0].symbol==='TEST'&&ownItems.data[0].user_id===a.id,'Workspace isolation failed.');
+ const deniedItem=await a.c.from('workspace_items').insert({...sample,slot:2,user_id:b.id});check(!!deniedItem.error,'Spoofed owner accepted.');
+ const deniedDelete=await a.c.from('workspace_items').delete().eq('user_id',b.id).select('slot');check(!!deniedDelete.error||deniedDelete.data.length===0,'Cross-tenant deletion succeeded.');
+ const edited=await a.c.from('workspace_items').update({thesis:'QA note'}).eq('slot',1).select('thesis').single();check(!edited.error&&edited.data.thesis==='QA note','Workspace update failed.');
  phase='encrypted credential lifecycle';
  Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:base.origin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:publishable,SUPABASE_SERVICE_ROLE_KEY:service,EQUITYLENS_CREDENTIAL_KEYS:JSON.stringify({'1':randomBytes(32).toString('base64'),'2':randomBytes(32).toString('base64')}),EQUITYLENS_ACTIVE_KEY_VERSION:'1'});
  const {POST}=await import('../apps/web/app/api/credentials/route.js');
@@ -106,7 +114,8 @@ try{
  const revoked=createClient(base.origin,publishable,{...options,global:{headers:{Authorization:'Bearer '+token}}});
  const deniedSession=await revoked.rpc('check_byok_session');
  check(!!deniedSession.error||deniedSession.data===false,'Revoked session still authorized.');
- console.log('PASS: isolated signup, confirmation, recovery, RLS, credential save/list/rotation/delete, concurrent quota and revoked sessions.');
+ const revokedItems=await revoked.from('workspace_items').select('slot');check(!!revokedItems.error||revokedItems.data.length===0,'Revoked session could read workspace.');
+ console.log('PASS: isolated workspace CRUD and RLS; signup, confirmation, recovery, RLS, credential save/list/rotation/delete, concurrent quota and revoked sessions.');
 }catch{
  console.error('FAIL: isolated QA phase — '+phase+'. Inspect local Auth/PostgREST/Mailpit logs without printing credentials.');process.exitCode=1;
 }finally{
