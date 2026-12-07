@@ -1,11 +1,13 @@
 import {createClient} from '@supabase/supabase-js';
 import {validProvider,validKey,validModel,callProvider,publicError} from '../../../lib/providers.mjs';
+import {policyAllows} from '../../../lib/model-policy.mjs';
+import {webResearchOpenAI} from '@equitylens/ai-engine/web-research';
 import {loadKeyring,seal,openCredential} from '../../../lib/credential-vault.mjs';
 export const runtime='nodejs';
-export const maxDuration=30;
+export const maxDuration=60;
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const meta='provider,last_four,status,key_version,updated_at';
-const secretFields='user_id,provider,encrypted_key,nonce,auth_tag,key_version,last_four,status';
+const secretFields='user_id,provider,encrypted_key,nonce,auth_tag,key_version,last_four,status,updated_at';
 async function readBody(req){
  if(!req.body)throw Error();
  const reader=req.body.getReader();let total=0;const chunks=[];
@@ -21,10 +23,11 @@ export async function POST(req){
  if(req.headers.get('origin')!==new URL(req.url).origin||req.headers.get('sec-fetch-site')==='cross-site')return reply({error:'Cross-origin request denied.'},403);
  if(req.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return reply({error:'JSON required.'},415);
  let body;try{body=await readBody(req);}catch{return reply({error:'Invalid or oversized request.'},400);}
- const {action,provider,apiKey,model,consent}=body??{};
- if(!['list','save','connect','delete','rotate','models','test'].includes(action)||action!=='list'&&!validProvider(provider))return reply({error:'Invalid credential action.'},400);
+ const {action,provider,apiKey,model,consent,mode,capability,revision}=body??{};
+ if(!['list','save','connect','delete','rotate','models','test','verify_model'].includes(action)||action!=='list'&&!validProvider(provider))return reply({error:'Invalid credential action.'},400);
  if(['save','connect'].includes(action)&&(!validKey(apiKey)||consent!==true))return reply({error:'A valid key and explicit storage consent are required.'},400);
  if(action==='test'&&(!validModel(model)||consent!==true))return reply({error:'Select a model and confirm potential charges.'},400);
+ if(action==='verify_model'&&(consent!==true||!policyAllows(provider,model,mode,capability)||typeof revision!=='string'||revision.length>64))return reply({error:'Select a model allowed by your cost preference and authorize a single test.'},400);
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,publishable=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!publishable)return reply({error:'Authentication unavailable.'},503);
  try{
@@ -67,6 +70,14 @@ export async function POST(req){
   if(!current.data||current.data.status==='revoked')return reply({error:'No usable saved credential.'},404);
   const row=current.data;
   const key=openCredential(row,uid,provider,ring);
+  if(action==='verify_model'){
+   if(row.updated_at!==revision)return reply({error:'Saved key changed. Refresh connections before testing.'},409);
+   try{
+    if(capability==='web')await webResearchOpenAI(key,model,'Use web search to find the official SEC EDGAR website. Return its HTTPS address only.',fetch,{probe:true});
+    else await callProvider(provider,key,'test',model);
+    return reply({checked:{model,capability,at:new Date().toISOString()},credential:cleanMetadata(row,ring.active)});
+   }catch(e){return reply({error:publicError(e)+' Model not enabled. A test may consume provider quota or credits.'},502);}
+  }
   if(action==='rotate'){
    if(row.key_version===ring.active)return reply({rotated:false,key_version:ring.active});
    const next=seal(key,uid,provider,ring);

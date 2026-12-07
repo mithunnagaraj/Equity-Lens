@@ -1,24 +1,35 @@
-// Only nonsecret model names and selection preferences are persisted on the user's device.
-// Authoritative availability is always based on server-returned credential metadata.
-const ids=['openai','gemini','anthropic','xai'];
-const model=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(x);
-export function textModels(provider,models){
- const clean=[...new Set((Array.isArray(models)?models:[]).filter(model))].slice(0,150);
- if(provider==='openai')return clean.filter(x=>/^(gpt-|o[1-9])/.test(x)&&!/(embedding|audio|realtime|transcri|tts|image|moderation|instruct|search-preview)/i.test(x));
- return clean;
+import {eligibleText,policyAllows} from './model-policy.mjs';
+const ids=['openai','gemini','anthropic','xai'],TTL=7*86400000;
+export function textModels(provider,models){return [...new Set((Array.isArray(models)?models:[]).filter(x=>eligibleText(provider,x)))].slice(0,150);}
+export function choices(entry,capability='text',now=Date.now()){
+ if(!entry||!Array.isArray(entry.candidates))return [];
+ return entry.candidates.filter(m=>{
+  const checked=entry.checked?.[m]?.[capability],t=Date.parse(checked??'');
+  return policyAllows(entry.credential.provider,m,entry.mode,capability)&&Number.isFinite(t)&&t<=now&&now-t<=TTL;
+ });
+}
+export function availableCandidates(entry,capability='text'){return (entry?.candidates??[]).filter(m=>policyAllows(entry.credential.provider,m,entry.mode,capability));}
+export function withMode(entry,mode){return finalize({...entry,mode,checked:mode===entry.mode?entry.checked:{}});}
+function finalize(e){const models=choices(e),webModels=choices(e,'web');return {...e,models,webModels,model:models.includes(e.model)?e.model:models[0]??'',webModel:webModels.includes(e.webModel)?e.webModel:webModels[0]??''};}
+export function catalogEntry(credential,models,prior={}){
+ return finalize({credential,candidates:textModels(credential.provider,models),mode:prior.mode??'blocked',checked:{},model:'',webModel:''});
+}
+export function markChecked(entry,model,capability,checkedAt){
+ if(!availableCandidates(entry,capability).includes(model))return entry;
+ return finalize({...entry,checked:{...entry.checked,[model]:{...entry.checked?.[model],[capability]:checkedAt}}});
+}
+export function clearChecked(entry,model,capability){
+ const checked={...entry.checked,[model]:{...entry.checked?.[model]}};delete checked[model][capability];return finalize({...entry,checked});
 }
 export function readCatalog(storage,userId,credentials){
- let cache={};try{cache=JSON.parse(storage.getItem('equitylens-models-v1:'+userId)||'{}');}catch{}
+ let cache={};try{cache=JSON.parse(storage.getItem('equitylens-models-v2:'+userId)||'{}');}catch{}
  return Object.fromEntries(credentials.filter(x=>ids.includes(x.provider)&&x.status!=='revoked').map(x=>{
-  const c=cache?.[x.provider],models=c?.revision===x.updated_at?textModels(x.provider,c.models):[];
-  return [x.provider,{credential:x,models,model:models.includes(c?.model)?c.model:models[0]??'',generationTested:c?.revision===x.updated_at&&c?.generationTested===true}];
+  const c=cache?.[x.provider],same=c?.revision===x.updated_at;
+  const entry=finalize({credential:x,candidates:same?textModels(x.provider,c.candidates):[],mode:same&&['free_project','paid'].includes(c.mode)?c.mode:'blocked',checked:same?c.checked??{}:{},model:same?c.model:'',webModel:same?c.webModel:''});
+  return [x.provider,entry];
  }));
 }
 export function writeCatalog(storage,userId,catalog){
- const data=Object.fromEntries(Object.entries(catalog).filter(([id,x])=>ids.includes(id)&&x?.credential).map(([id,x])=>[id,{revision:x.credential.updated_at,models:textModels(id,x.models),model:x.models.includes(x.model)?x.model:'',generationTested:x.generationTested===true}]));
- try{storage.setItem('equitylens-models-v1:'+userId,JSON.stringify(data));}catch{}
-}
-export function catalogEntry(credential,models,prior={},tested=false){
- const list=textModels(credential.provider,models);
- return {credential,models:list,model:list.includes(prior.model)?prior.model:list[0]??'',generationTested:tested};
+ const data=Object.fromEntries(Object.entries(catalog).filter(([id,x])=>ids.includes(id)&&x?.credential).map(([id,x])=>[id,{revision:x.credential.updated_at,candidates:textModels(id,x.candidates),mode:x.mode,checked:x.checked,model:x.model,webModel:x.webModel}]));
+ try{storage.setItem('equitylens-models-v2:'+userId,JSON.stringify(data));}catch{}
 }

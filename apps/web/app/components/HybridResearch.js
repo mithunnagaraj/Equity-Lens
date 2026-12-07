@@ -1,4 +1,5 @@
 'use client';
+import {choices} from '../../lib/provider-catalog.mjs';
 import {useState,useRef,useEffect} from 'react';
 import {researchPrompt,normalizeResearch,applyResearch,cacheKey,identity} from '@equitylens/research-engine/hybrid';
 const money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(x);
@@ -9,7 +10,8 @@ export default function HybridResearch({report,request,cache,onApply,automaticRe
  const [candidate,setCandidate]=useState(()=>automaticResearch?.candidate??null),[mode,setMode]=useState(()=>automaticResearch?.candidate?(automaticResearch.mode??'openai_web_search'):null),[raw,setRaw]=useState(''),[notice,setNotice]=useState(()=>automaticResearch?.error??(automaticResearch?.candidate?'Automatic research retrieved. Review the source links below.':'')),[error,setError]=useState(()=>!!automaticResearch?.error),[busy,setBusy]=useState(false),[model,setModel]=useState(''),[consent,setConsent]=useState(false),[rights,setRights]=useState(false),[quoteReviewed,setQuoteReviewed]=useState(false),[basis,setBasis]=useState(false),[forwardReviewed,setForwardReviewed]=useState(false),[replace,setReplace]=useState(false),[cacheConsent,setCacheConsent]=useState(false);
  const key=useRef(null),promptRef=useRef(null),reviewRef=useRef(null),statusRef=useRef(null),searchLock=useRef(false),reviewRequested=useRef(false);
  useEffect(()=>{if(candidate&&reviewRequested.current)reviewRef.current?.scrollIntoView({block:'start',behavior:'smooth'});},[candidate]);
- useEffect(()=>{if(connection?.model)setModel(connection.model);},[connection]);
+ const webModels=choices(connection,'web');
+ useEffect(()=>{setModel(webModels.includes(connection?.webModel)?connection.webModel:webModels[0]??'');},[connection]);
  let prompt='',id='';try{identity(security);prompt=researchPrompt(security,asOf);id=cacheKey(security,asOf);}catch{}
  const applied=report.webResearch;
  const hasAdvanced=report.marketSupplement?.input&&(report.marketSupplement.input.history||report.marketSupplement.input.peers?.length||report.marketSupplement.input.analyst||report.marketSupplement.input.business||report.marketSupplement.input.fcff);
@@ -24,7 +26,7 @@ export default function HybridResearch({report,request,cache,onApply,automaticRe
  async function search(){
   if(busy||searchLock.current||!consent||!current)return;
   const useSaved=!!connection,apiKey=useSaved?undefined:key.current?.value.trim();if(key.current)key.current.value='';
-  if(!useSaved&&!apiKey||!model.trim()){setError(true);setNotice('Enter an OpenAI API key and a web-search-capable Responses API model ID.');return;}
+  if(!useSaved||!webModels.includes(model)){setError(true);setNotice('Enable a verified OpenAI web model in Settings.');return;}
   searchLock.current=true;setBusy(true);setError(false);setNotice('');setCandidate(null);resetReview();
   try{const d=await request('/api/research/web',{...identity(security),asOf,model:model.trim(),...(useSaved?{useSaved:true}:{apiKey}),consent:true});stage(d.candidate,'openai_web_search');}catch(e){setError(true);setNotice(e.message||'Search unavailable; try the manual prompt.');}finally{searchLock.current=false;setConsent(false);setBusy(false);}
  }
@@ -49,11 +51,10 @@ export default function HybridResearch({report,request,cache,onApply,automaticRe
  <label>Paste the research JSON<textarea rows={5} value={raw} maxLength={32000} onChange={e=>setRaw(e.target.value)} placeholder="Paste JSON only, without code fences or API keys."/></label>
  <button type="button" disabled={!raw.trim()||busy||!current} onClick={paste}>Review imported research</button>
  {notice&&<p ref={statusRef} className={error?'hybrid-error':'hybrid-status'} role={error?'alert':'status'}>{notice}</p>}
- <details className="research-detail"><summary>Option B — Search inside EquityLens (optional paid API usage)</summary><p>Uses one request-only OpenAI API key and one Responses API request with up to three hosted search tool calls and 3,000 output tokens. Search and token fees may apply; ChatGPT subscriptions do not cover API usage. No automatic retry. One EquityLens daily allowance is consumed. Use a model with web search support.</p>
- {connection?<><p>Using saved OpenAI key ending {connection.credential.last_four}.</p><label>OpenAI model<select value={model} onChange={e=>{setModel(e.target.value);setConsent(false);}} disabled={busy}><option value="">Choose a model</option>{connection.models.map(m=><option key={m}>{m}</option>)}</select></label><button type="button" className="secondary" onClick={openSettings}>Manage AI connections</button></>:<><label>OpenAI Responses model ID<input value={model} maxLength={160} onChange={e=>setModel(e.target.value)} placeholder="Enter a web-search-capable model ID" disabled={busy}/></label><label>Request-only OpenAI API key<input type="password" autoComplete="off" spellCheck={false} ref={key} maxLength={512} disabled={busy}/></label>
- </>}
+ <details className="research-detail"><summary>Option B — Search inside EquityLens (optional paid API usage)</summary><p>Uses your saved OpenAI API key and one Responses API request with up to three hosted search tool calls and 3,000 output tokens. Search and token fees may apply; ChatGPT subscriptions do not cover API usage. No automatic retry. One EquityLens daily allowance is consumed. Use a model with web search support.</p>
+ {webModels.length?<><p>Using saved OpenAI key ending {connection.credential.last_four}.</p><label>Verified OpenAI web model<select value={model} onChange={e=>{setModel(e.target.value);setConsent(false);}} disabled={busy}><option value="">Choose verified model</option>{webModels.map(m=><option key={m}>{m}</option>)}</select></label></>:<p>No verified web model is enabled.</p>}<button type="button" className="secondary" onClick={openSettings}>Manage AI connections</button>
  <label className="check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/>Authorize the search and potential provider charges; only issuer identity and research date are sent, not portfolio or imported data.</label>
- <button type="button" disabled={!consent||!model.trim()||busy||!current} onClick={search}>{busy?'Searching sources…':'Run web research'}</button></details>
+ <button type="button" disabled={!consent||!webModels.includes(model)||busy||!current} onClick={search}>{busy?'Searching sources…':'Run web research'}</button></details>
  {cached&&current&&<div><button type="button" className="secondary" disabled={busy} onClick={()=>stage(cached.candidate,cached.mode)}>Reuse today's session research (no API call)</button><button type="button" className="text" onClick={()=>{cache.current.delete(id);setNotice('Cached candidate removed. Applied report is unchanged.');}}>Clear cached candidate</button></div>}
  {candidate&&<div className="hybrid-review" ref={reviewRef}><h4>Review research before applying</h4><p>{mode==='openai_web_search'?'OpenAI search-source URLs matched; not independently fact-checked.':'External chat import; links are user-supplied and not independently checked.'} Research date: {candidate.asOf} UTC.</p>
  {candidate.quote?<p><strong>Closing-price candidate: {money(candidate.quote.price)}</strong> ({candidate.quote.asOf}) · <a href={candidate.quote.url} target="_blank" rel="noopener noreferrer">Review price source</a></p>:<p>No sourced closing price; projections cannot be calculated from this import alone.</p>}
