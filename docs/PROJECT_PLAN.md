@@ -158,7 +158,10 @@ See [Investor-first research report](INVESTOR_REPORT_SPEC.md). User feedback req
 
 - [x] Investor-first dashboard navigation and progressive-disclosure research report.
 - [x] Five-horizon conditional price scenario engine, with historical sensitivity and sourced forward-input methods; methodology/export included. Automated QA result tracked separately.
-- [ ] Approved automatic market, forward estimate and analyst evidence sources, professional horizon-specific forecasts and broader analyst coverage.
+- [x] Automated eligible quarterly SEC evidence, comparable prior-year quarter, extended profitability/liquidity/earnings-quality metrics and shared single/multi-AI evidence.
+- [x] Implement optional licensed quote connector with explicit approval gate, authorization, date/identity validation and private browser workflow (disabled by default; no vendor subscription).
+- [ ] Approve and activate licensed market-data feed after contractual rights, listing mappings and shared budget controls are verified; live quotes and forward estimate feeds not yet available.
+- [ ] Broader analyst narrative, segment/competitive/management/ownership/news data, professional horizon-specific forecasts and sector methods.
 - [ ] Verified AI-assisted assumption proposal/validation and multi-provider interpretation of the same forecast evidence, with explicit consent for private imported data.
 - [ ] Browser/mobile usability and live acceptance; persistent authentication/preferences and optional credential vault configuration remain outstanding.
 
